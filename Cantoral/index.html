@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14121a">
+  <meta name="description" content="Cantoral Litúrgico: cancionero católico con letras, acordes, transposición y calendario litúrgico.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Cantoral">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Cantoral Litúrgico</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="logged-out">
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Menú principal">
+      <a class="brand" href="#/inicio">
+        <img src="icon.svg" width="40" height="40" alt="">
+        <span><strong>Cantoral</strong><small>Litúrgico</small></span>
+      </a>
+      <nav class="nav" id="nav">
+        <a href="#/inicio" data-r="inicio"><i>⌂</i>Hoy</a>
+        <a href="#/biblioteca" data-r="biblioteca"><i>♫</i>Biblioteca</a>
+        <a href="#/tiempos" data-r="tiempos"><i>✣</i>Tiempos litúrgicos</a>
+        <a href="#/calendario" data-r="calendario"><i>▦</i>Calendario</a>
+        <a href="#/repertorios" data-r="repertorios"><i>☰</i>Repertorios</a>
+        <a href="#/favoritos" data-r="favoritos"><i>★</i>Favoritos</a>
+        <div class="nav-sep"></div>
+        <a href="#/editar/nuevo" data-r="editar" class="editor-only"><i>＋</i>Nueva canción</a>
+        <a href="#/importar" data-r="importar" class="editor-only"><i>⇪</i>Importar</a>
+        <a href="#/ajustes" data-r="ajustes"><i>⚙</i>Ajustes</a>
+        <a href="#" id="installBtn" hidden><i>⬇</i>Instalar app</a>
+      </nav>
+      <div class="side-bottom">
+        <div class="side-today" id="sideToday"></div>
+        <div class="side-user" id="sideUser"></div>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim"></div>
+    <div class="main-col">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menuBtn" aria-label="Abrir menú">☰</button>
+        <div class="search-wrap">
+          <input id="globalSearch" type="search" placeholder="Buscar por título, letra, autor, tonalidad, etiqueta…" autocomplete="off" aria-label="Buscar canciones">
+        </div>
+        <button class="icon-btn" id="themeBtn" aria-label="Cambiar modo claro/oscuro" title="Modo claro / oscuro">◐</button>
+      </header>
+      <main id="view" class="view" tabindex="-1"></main>
+    </div>
+  </div>
+  <div id="modal" class="modal" hidden><div class="modal-box" role="dialog" aria-modal="true"></div></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/music.js"></script>
+  <script src="js/calendar.js"></script>
+  <script src="js/seed.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
