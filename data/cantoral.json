@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-14T05:46:18.534Z",
+ "updated_at": "2026-12-14T05:46:25.367Z",
  "items": [
   {
    "id": "059178eb-9c3d-47a5-9059-55a48ae9a12e",
@@ -100,6 +100,13 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-14T05:46:18.534Z"
+  },
+  {
+   "id": "seed-santo",
+   "kind": "song",
+   "data": null,
+   "deleted": true,
+   "updated_at": "2026-12-14T05:46:25.367Z"
   },
   {
    "id": "seed-senor-ten-piedad",
