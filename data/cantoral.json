@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-14T05:40:02.384Z",
+ "updated_at": "2026-12-14T05:43:12.735Z",
  "items": [
   {
    "id": "059178eb-9c3d-47a5-9059-55a48ae9a12e",
@@ -27,6 +27,13 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-14T05:40:02.383Z"
+  },
+  {
+   "id": "seed-anunciamos-tu-muerte-aclamacion-memorial",
+   "kind": "song",
+   "data": null,
+   "deleted": true,
+   "updated_at": "2026-12-14T05:43:12.735Z"
   }
  ]
 }
