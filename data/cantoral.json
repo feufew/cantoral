@@ -1,0 +1,32 @@
+{
+ "app": "cantoral-liturgico",
+ "format": 1,
+ "updated_at": "2026-12-14T05:40:02.384Z",
+ "items": [
+  {
+   "id": "059178eb-9c3d-47a5-9059-55a48ae9a12e",
+   "kind": "setlist",
+   "data": {
+    "id": "059178eb-9c3d-47a5-9059-55a48ae9a12e",
+    "name": "IV Domingo de Adviento",
+    "date": "2026-12-20",
+    "celebration": "IV Domingo de Adviento",
+    "season": "adviento",
+    "type": "misa",
+    "notes": "",
+    "items": [],
+    "createdAt": 1797225537908,
+    "updatedAt": 1797225562309
+   },
+   "deleted": false,
+   "updated_at": "2026-12-14T05:40:02.384Z"
+  },
+  {
+   "id": "seed-aleluya-aclamacion-al-evangelio",
+   "kind": "song",
+   "data": null,
+   "deleted": true,
+   "updated_at": "2026-12-14T05:40:02.383Z"
+  }
+ ]
+}
