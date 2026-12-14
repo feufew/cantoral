@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-14T05:43:12.735Z",
+ "updated_at": "2026-12-14T05:43:17.291Z",
  "items": [
   {
    "id": "059178eb-9c3d-47a5-9059-55a48ae9a12e",
@@ -34,6 +34,13 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-14T05:43:12.735Z"
+  },
+  {
+   "id": "seed-bendito-bendito",
+   "kind": "song",
+   "data": null,
+   "deleted": true,
+   "updated_at": "2026-12-14T05:43:17.291Z"
   }
  ]
 }
