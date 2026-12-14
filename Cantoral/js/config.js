@@ -6,7 +6,7 @@
  * donde publicó la app. Los cantos se guardarán en data/cantoral.json de ese repositorio.
  */
 window.CANTORAL_CONFIG = {
-  githubUser: 'erwin-coro',      // ej.: 'erwin-coro'
+  githubUser: 'feufew',     // ej.: 'erwin-coro'
   githubRepo: 'cantoral',      // ej.: 'cantoral'
   githubBranch: 'main',
 
