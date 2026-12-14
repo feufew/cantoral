@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-14T05:47:05.099Z",
+ "updated_at": "2026-12-14T05:47:10.666Z",
  "items": [
   {
    "id": "059178eb-9c3d-47a5-9059-55a48ae9a12e",
@@ -14,18 +14,12 @@
     "season": "adviento",
     "type": "misa",
     "notes": "",
-    "items": [
-     {
-      "songId": "seed-cordero-de-dios",
-      "momento": "cordero",
-      "transpose": 0
-     }
-    ],
+    "items": [],
     "createdAt": 1797225537908,
     "updatedAt": 1797227218850
    },
    "deleted": false,
-   "updated_at": "2026-12-14T05:47:05.099Z"
+   "updated_at": "2026-12-14T05:47:10.666Z"
   },
   {
    "id": "064eaa3b-1f1c-4017-8630-ea0c937c6547",
@@ -99,6 +93,13 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-14T05:45:51.303Z"
+  },
+  {
+   "id": "seed-cordero-de-dios",
+   "kind": "song",
+   "data": null,
+   "deleted": true,
+   "updated_at": "2026-12-14T05:47:10.665Z"
   },
   {
    "id": "seed-dios-te-salve-maria",
