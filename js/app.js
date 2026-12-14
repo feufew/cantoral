@@ -1,0 +1,1380 @@
+﻿/*
+ * app.js — Interfaz del Cantoral Litúrgico (SPA sin dependencias, enrutado por #hash).
+ */
+(function () {
+  'use strict';
+  const M = window.Music, C = window.LitCal, DB = window.DB;
+
+  /* ================= Catálogos ================= */
+  const TIEMPOS = [
+    ['adviento', 'Adviento', 'morado', 'Preparación a la venida del Señor'],
+    ['navidad', 'Navidad', 'blanco', 'Natividad, Sagrada Familia, Epifanía, Bautismo'],
+    ['ordinario', 'Tiempo Ordinario', 'verde', 'Domingos y ferias del año'],
+    ['cuaresma', 'Cuaresma', 'morado', 'Desde el Miércoles de Ceniza'],
+    ['semana-santa', 'Semana Santa', 'rojo', 'Domingo de Ramos y días santos'],
+    ['triduo', 'Triduo Pascual', 'blanco', 'Jueves, Viernes y Vigilia Pascual'],
+    ['pascua', 'Pascua', 'blanco', 'Cincuenta días de alegría pascual'],
+    ['pentecostes', 'Pentecostés', 'rojo', 'Espíritu Santo'],
+    ['solemnidades', 'Solemnidades', 'blanco', 'Trinidad, Corpus, Cristo Rey, etc.'],
+    ['fiestas', 'Fiestas', 'blanco', 'Fiestas del Señor y de los santos'],
+    ['memorias', 'Memorias', 'blanco', 'Memorias obligatorias y libres'],
+    ['marianas', 'Celebraciones marianas', 'blanco', 'Virgen María'],
+    ['santos', 'Celebraciones de santos', 'rojo', 'Apóstoles, mártires, santos'],
+    ['especiales', 'Celebraciones especiales', 'blanco', 'Primeras comuniones, aniversarios, patronales'],
+    ['sacramentos', 'Misas y sacramentos', 'blanco', 'Bautismo, confirmación, matrimonio, exequias'],
+  ].map(([id, name, color, desc]) => ({ id, name, color, desc }));
+  const TIEMPO = Object.fromEntries(TIEMPOS.map((t) => [t.id, t]));
+
+  const MOMENTOS = [
+    ['entrada', 'Entrada'], ['acto-penitencial', 'Acto penitencial'], ['kyrie', 'Kyrie (Señor, ten piedad)'], ['gloria', 'Gloria'],
+    ['salmo', 'Salmo responsorial'], ['aleluya', 'Aleluya'], ['aclamacion-evangelio', 'Aclamación al Evangelio'], ['ofertorio', 'Ofertorio'],
+    ['santo', 'Santo'], ['aclamacion-memorial', 'Aclamación memorial'], ['padre-nuestro', 'Padre Nuestro'], ['cordero', 'Cordero de Dios'],
+    ['comunion', 'Comunión'], ['accion-gracias', 'Acción de gracias'], ['meditacion', 'Meditación'], ['salida', 'Salida'],
+    ['adoracion', 'Adoración eucarística'], ['exposicion', 'Exposición del Santísimo'], ['reserva', 'Reserva'],
+    ['bautismo', 'Bautismo'], ['confirmacion', 'Confirmación'], ['matrimonio', 'Matrimonio'], ['exequias', 'Exequias'],
+    ['otros', 'Otros sacramentos y celebraciones'],
+  ].map(([id, name]) => ({ id, name }));
+  const MOMENTO = Object.fromEntries(MOMENTOS.map((m) => [m.id, m]));
+  const MASS_ORDER = ['entrada', 'acto-penitencial', 'kyrie', 'gloria', 'salmo', 'aleluya', 'aclamacion-evangelio', 'ofertorio', 'santo', 'aclamacion-memorial', 'padre-nuestro', 'cordero', 'comunion', 'accion-gracias', 'salida'];
+  const SOURCES = { 'dominio-publico': 'Dominio público', 'texto-liturgico': 'Texto litúrgico oficial', autorizada: 'Uso autorizado', usuario: 'Aportada por el usuario' };
+  const COLOR_VAR = { morado: 'var(--c-morado)', blanco: 'var(--c-blanco)', verde: 'var(--c-verde)', rojo: 'var(--c-rojo)', rosa: 'var(--c-rosa)', negro: 'var(--c-negro)' };
+  const COLOR_NAME = { morado: 'Morado', blanco: 'Blanco', verde: 'Verde', rojo: 'Rojo', rosa: 'Rosa', negro: 'Negro' };
+  const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const DEFAULT_SETTINGS = {
+    theme: 'dark', notation: 'american', fontSize: 20, tuning: 'standard', showDiagrams: false, mode: 'chords',
+    epiphanySunday: true, ascensionSunday: true, corpusSunday: true, ecuador: true,
+    readingsTemplate: 'https://www.vaticannews.va/es/evangelio-de-hoy/{yyyy}/{mm}/{dd}.html',
+  };
+
+  /* ================= Estado ================= */
+  const S = { songs: [], byId: new Map(), setlists: [], docs: [], settings: { ...DEFAULT_SETTINGS }, celebrations: [], cleanup: [], cal: null };
+
+  /* ================= Utilidades ================= */
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const view = () => $('#view');
+  const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const fmtDate = (k, opts) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('es-EC', opts || { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); };
+  const fmtTs = (ts) => (ts ? new Date(ts).toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+  const list = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const uniq = (a) => [...new Set(a)];
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); }
+  function download(name, text, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: type || 'application/json' }));
+    a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function modal(html, mount) {
+    const m = $('#modal'); const box = $('.modal-box', m);
+    box.innerHTML = html; m.hidden = false;
+    const close = () => { m.hidden = true; box.innerHTML = ''; };
+    m.onclick = (e) => { if (e.target === m || e.target.closest('[data-close]')) close(); };
+    if (mount) mount(box, close);
+    return close;
+  }
+  const calOpts = () => ({ epiphanySunday: S.settings.epiphanySunday, ascensionSunday: S.settings.ascensionSunday, corpusSunday: S.settings.corpusSunday, ecuador: S.settings.ecuador });
+  const getDay = (k) => C.getDay(k, calOpts(), S.celebrations);
+
+  /* ================= Datos ================= */
+  function indexSong(s) {
+    s._lyr = M.lyricsOnly(s.lyrics);
+    s._hay = M.normalize([s.title, s._lyr, s.author, s.composer, (s.tags || []).join(' '), (s.celebraciones || []).join(' '),
+      (s.tiempos || []).map((t) => TIEMPO[t] ? TIEMPO[t].name : t).join(' '), (s.momentos || []).map((m) => MOMENTO[m] ? MOMENTO[m].name : m).join(' '),
+      (s.instruments || []).join(' '), s.key, s.rhythm, s.notes].join(' '));
+    s._title = M.normalize(s.title);
+    return s;
+  }
+  const clean = (s) => { const o = {}; Object.keys(s).forEach((k) => { if (k[0] !== '_') o[k] = s[k]; }); return o; };
+  function newSong(data) {
+    const now = Date.now();
+    return Object.assign({ id: DB.uid(), title: '', lyrics: '', author: '', composer: '', tiempos: [], celebraciones: [], momentos: [], key: '', chordsNote: '', rhythm: '', timeSignature: '4/4', bpm: 80, capo: 0, instruments: [], notes: '', tags: [], source: 'usuario', sourceUrl: '', favorite: false, prefs: null, createdAt: now, updatedAt: now }, data);
+  }
+  /* ---------- Usuarios (sin contraseña) ---------- */
+  const CFG = window.CANTORAL_CONFIG || {};
+  const EDITOR = (CFG.editorUser || 'erwin').toLowerCase();
+  const VIEWER = (CFG.viewerUser || 'coro').toLowerCase();
+  const isEditor = () => S.user === EDITOR;
+  function guardEditor() { if (isEditor()) return true; toast('Solo el usuario «' + EDITOR + '» puede hacer cambios'); return false; }
+
+  async function saveSong(s, touch = true) {
+    if (!guardEditor()) return s;
+    if (touch) s.updatedAt = Date.now();
+    indexSong(s);
+    await DB.put('songs', clean(s));
+    if (!S.byId.has(s.id)) S.songs.push(s);
+    S.byId.set(s.id, s);
+    Sync.queue('song', s.id, clean(s));
+    return s;
+  }
+  async function deleteSong(id) {
+    if (!guardEditor()) return;
+    await DB.del('songs', id);
+    S.songs = S.songs.filter((s) => s.id !== id); S.byId.delete(id);
+    Sync.queue('song', id, null);
+    for (const sl of S.setlists) {
+      const before = sl.items.length; sl.items = sl.items.filter((i) => i.songId !== id);
+      if (sl.items.length !== before) { await DB.put('setlists', sl); Sync.queue('setlist', sl.id, sl); }
+    }
+  }
+  async function saveSetlist(sl) {
+    if (!guardEditor()) return sl;
+    sl.updatedAt = Date.now(); await DB.put('setlists', sl);
+    if (!S.setlists.find((x) => x.id === sl.id)) S.setlists.push(sl);
+    Sync.queue('setlist', sl.id, sl);
+    return sl;
+  }
+  async function deleteSetlist(id) {
+    if (!guardEditor()) return;
+    await DB.del('setlists', id); S.setlists = S.setlists.filter((x) => x.id !== id); Sync.queue('setlist', id, null);
+  }
+  async function saveCelebrations() {
+    if (!guardEditor()) return;
+    await DB.setKV('celebrations', S.celebrations); Sync.queue('celebrations', 'celebrations', { list: S.celebrations });
+  }
+  /* ---------- Documentos de Word ---------- */
+  const isRepoPath = (p) => typeof p === 'string' && p.startsWith('data/');
+  async function saveDoc(meta, buf) {
+    if (!guardEditor()) return;
+    const now = Date.now(); meta.updatedAt = now; meta.createdAt = meta.createdAt || now;
+    let oldPath = null;
+    if (buf) {
+      oldPath = meta.path || null;
+      meta.path = Cloud.enabled() && Cloud.supportsFiles() ? `data/docs/${meta.id}-${now}.docx` : 'local-' + now;
+      meta.size = buf.byteLength;
+      await DB.setKV('docfile:' + meta.id, { path: meta.path, buf });
+    }
+    const i = S.docs.findIndex((x) => x.id === meta.id); if (i >= 0) S.docs[i] = meta; else S.docs.push(meta);
+    await DB.setKV('docs', S.docs);
+    Sync.queue('doc', meta.id, meta, { upload: !!buf, oldPath: isRepoPath(oldPath) ? oldPath : null });
+  }
+  async function deleteDoc(id) {
+    if (!guardEditor()) return;
+    const d = S.docs.find((x) => x.id === id);
+    S.docs = S.docs.filter((x) => x.id !== id);
+    await DB.setKV('docs', S.docs); await DB.del('kv', 'docfile:' + id);
+    Sync.queue('doc', id, null, { oldPath: d && isRepoPath(d.path) ? d.path : null });
+  }
+  /** Devuelve el archivo .docx (ArrayBuffer): de este dispositivo o descargándolo de GitHub. */
+  async function getDocFile(d) {
+    const f = await DB.getKV('docfile:' + d.id, null);
+    if (f && f.buf && f.path === d.path) return f.buf;
+    if (isRepoPath(d.path) && Cloud.enabled() && Cloud.supportsFiles()) {
+      if (!navigator.onLine && f && f.buf) return f.buf;
+      const r = await fetch(Cloud.fileUrl(d.path), { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status === 404 ? 'El documento todavía se está publicando. Intente de nuevo en unos minutos.' : 'No se pudo descargar el documento (' + r.status + ')');
+      const buf = await r.arrayBuffer();
+      await DB.setKV('docfile:' + d.id, { path: d.path, buf });
+      return buf;
+    }
+    if (f && f.buf) return f.buf;
+    throw new Error('Este documento no está disponible en este dispositivo. Revise la conexión a internet.');
+  }
+  const saveSettings = () => DB.setKV('settings', S.settings);
+  const isFav = (id) => S.favs.has(id);
+  async function toggleFav(id) { if (S.favs.has(id)) S.favs.delete(id); else S.favs.add(id); await DB.setKV('favorites', [...S.favs]); return S.favs.has(id); }
+
+  /* ---------- Sincronización con la nube ---------- */
+  const Sync = {
+    status: 'off', lastAt: null, timer: 0, pulling: false, editKey: '',
+    async init() {
+      this.editKey = await DB.getKV('editKey', '');
+      this.outbox = await DB.getKV('outbox', {});
+      if (!Cloud.enabled()) { this.setStatus('off'); return; }
+      await this.pull();
+      if (isEditor()) this.flush();
+      setInterval(() => { if (document.visibilityState === 'visible') { this.pull(); if (isEditor()) this.flush(); } }, Cloud.pollMs(isEditor()));
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.pull(); });
+      window.addEventListener('online', () => { this.pull(); if (isEditor()) this.flush(); });
+    },
+    setStatus(st, extra) {
+      this.status = st;
+      const el = $('#syncState'); if (!el) return;
+      const txt = { off: 'Solo en este dispositivo (nube no configurada)', ok: 'Sincronizado' + (this.lastAt ? ' · ' + this.lastAt.toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' }) : ''), busy: 'Sincronizando…', offline: 'Sin conexión: se usarán los datos guardados', pending: 'Cambios pendientes de publicar', nokey: (Cloud.kind() === 'github' ? 'Falta el token de GitHub' : 'Falta la clave de edición') + ' (Ajustes): los cambios no se publican', error: 'Error de sincronización' }[st];
+      el.textContent = '☁ ' + txt + (extra ? ': ' + extra : '');
+      el.dataset.st = st;
+    },
+    queue(kind, id, data, extra) {
+      if (!Cloud.enabled()) return;
+      const prev = this.outbox[id];
+      const it = { id, kind, data: data || {}, deleted: !data };
+      if (kind === 'doc') {
+        it.upload = !!data && (!!(extra && extra.upload) || !!(prev && prev.upload));
+        const olds = [].concat((prev && prev.oldPaths) || [], extra && extra.oldPath ? [extra.oldPath] : []);
+        if (olds.length) it.oldPaths = olds;
+      }
+      this.outbox[id] = it;
+      DB.setKV('outbox', this.outbox);
+      clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 700);
+    },
+    async flush() {
+      const items = Object.values(this.outbox || {});
+      if (!Cloud.enabled() || !items.length) return;
+      if (!this.editKey) { this.setStatus('nokey'); return; }
+      if (!navigator.onLine) { this.setStatus('pending'); return; }
+      if (this.flushing) return;
+      this.flushing = true;
+      try {
+        this.setStatus('busy');
+        const send = [];
+        for (const it of items) {
+          let data = it.data;
+          if (it.kind === 'doc' && !it.deleted) {
+            if (Cloud.supportsFiles() && !isRepoPath(data.path)) { // documento creado antes de conectar GitHub
+              data = { ...data, path: `data/docs/${it.id}-${data.updatedAt || Date.now()}.docx` }; it.data = data; it.upload = true;
+              const f = await DB.getKV('docfile:' + it.id, null); if (f) { f.path = data.path; await DB.setKV('docfile:' + it.id, f); }
+              const i = S.docs.findIndex((x) => x.id === it.id); if (i >= 0) { S.docs[i] = data; await DB.setKV('docs', S.docs); }
+            }
+            if (it.upload && !it.uploaded) {
+              const f = await DB.getKV('docfile:' + it.id, null);
+              if (f && f.buf) {
+                if (Cloud.supportsFiles()) { await Cloud.putFile(data.path, Cloud.b64(f.buf), this.editKey); it.uploaded = true; }
+                else data = { ...data, b64: Cloud.b64(f.buf) };
+              }
+            }
+          }
+          if (it.kind === 'doc' && Cloud.supportsFiles()) for (const p of it.oldPaths || []) if (p !== (data && data.path)) await Cloud.deleteFile(p, this.editKey).catch(() => {});
+          send.push({ id: it.id, kind: it.kind, data: it.deleted ? {} : data, deleted: it.deleted });
+        }
+        await Cloud.push(send, this.editKey);
+        items.forEach((it) => { if (this.outbox[it.id] === it) delete this.outbox[it.id]; });
+        await DB.setKV('outbox', this.outbox);
+        this.lastAt = new Date(); this.setStatus(Object.keys(this.outbox).length ? 'pending' : 'ok');
+      } catch (e) {
+        this.setStatus(e.status === 401 || e.status === 403 || /row-level security/i.test(e.message) ? 'nokey' : (navigator.onLine ? 'error' : 'pending'), e.status ? e.message : '');
+      } finally { this.flushing = false; }
+    },
+    /** Descarga los cambios publicados por Erwin y los aplica en este dispositivo. */
+    async pull() {
+      if (!Cloud.enabled() || this.pulling) return;
+      if (!navigator.onLine) { this.setStatus('offline'); return; }
+      this.pulling = true;
+      try {
+        if (this.status !== 'ok') this.setStatus('busy');
+        const since = await DB.getKV('lastSync:' + Cloud.source(), '');
+        // Erwin (con su clave/token) lee directamente de la API: siempre lo más reciente.
+        const rows = await Cloud.pullSince(since, isEditor() ? this.editKey : '');
+        let changed = false, docsChanged = false;
+        // Primera sincronización del coro: este dispositivo pasa a ser copia exacta de la nube.
+        if (!since && !isEditor() && rows.length) {
+          await DB.clear('songs'); await DB.clear('setlists'); S.songs = []; S.byId = new Map(); S.setlists = []; S.docs = []; await DB.setKV('docs', []); changed = true;
+        }
+        for (const r of rows) {
+          if (this.outbox[r.id]) continue; // hay un cambio local más nuevo pendiente de subir
+          if (r.kind === 'song') {
+            if (r.deleted) { if (S.byId.has(r.id)) { await DB.del('songs', r.id); S.songs = S.songs.filter((s) => s.id !== r.id); S.byId.delete(r.id); changed = true; } continue; }
+            const cur = S.byId.get(r.id);
+            if (cur && cur.updatedAt === r.data.updatedAt && cur.lyrics === r.data.lyrics && cur.title === r.data.title) continue;
+            const s = indexSong(Object.assign({}, r.data));
+            await DB.put('songs', clean(s));
+            if (cur) S.songs[S.songs.indexOf(cur)] = s; else S.songs.push(s);
+            S.byId.set(s.id, s); changed = true;
+          } else if (r.kind === 'setlist') {
+            const i = S.setlists.findIndex((x) => x.id === r.id);
+            if (r.deleted) { if (i >= 0) { await DB.del('setlists', r.id); S.setlists.splice(i, 1); changed = true; } continue; }
+            if (i >= 0 && JSON.stringify(S.setlists[i]) === JSON.stringify(r.data)) continue;
+            await DB.put('setlists', r.data);
+            if (i >= 0) S.setlists[i] = r.data; else S.setlists.push(r.data);
+            changed = true;
+          } else if (r.kind === 'doc') {
+            const i = S.docs.findIndex((x) => x.id === r.id);
+            if (r.deleted) { if (i >= 0) { S.docs.splice(i, 1); await DB.del('kv', 'docfile:' + r.id); docsChanged = changed = true; } continue; }
+            const meta = Object.assign({}, r.data); const b64 = meta.b64; delete meta.b64;
+            if (i >= 0 && JSON.stringify(S.docs[i]) === JSON.stringify(meta)) continue;
+            if (b64) await DB.setKV('docfile:' + r.id, { path: meta.path, buf: Cloud.unb64(b64) });
+            if (i >= 0) S.docs[i] = meta; else S.docs.push(meta);
+            docsChanged = changed = true;
+          } else if (r.kind === 'celebrations' && !r.deleted) {
+            S.celebrations = (r.data && r.data.list) || []; await DB.setKV('celebrations', S.celebrations); changed = true;
+          }
+        }
+        if (docsChanged) await DB.setKV('docs', S.docs);
+        if (rows.length) await DB.setKV('lastSync:' + Cloud.source(), rows[rows.length - 1].updated_at);
+        this.lastAt = new Date();
+        this.setStatus(Object.keys(this.outbox).length ? (this.editKey ? 'pending' : 'nokey') : 'ok');
+        if (changed) onRemoteChange();
+      } catch (e) {
+        this.setStatus(navigator.onLine ? 'error' : 'offline', e.status ? e.message : '');
+      } finally { this.pulling = false; }
+    },
+    /** Publica toda la biblioteca de este dispositivo (útil la primera vez). */
+    async publishAll() {
+      S.songs.forEach((s) => { this.outbox[s.id] = { id: s.id, kind: 'song', data: clean(s), deleted: false }; });
+      S.setlists.forEach((sl) => { this.outbox[sl.id] = { id: sl.id, kind: 'setlist', data: sl, deleted: false }; });
+      this.outbox.celebrations = { id: 'celebrations', kind: 'celebrations', data: { list: S.celebrations }, deleted: false };
+      S.docs.forEach((d) => { this.outbox[d.id] = { id: d.id, kind: 'doc', data: d, deleted: false, upload: true }; });
+      await DB.setKV('outbox', this.outbox);
+      await this.flush();
+      return !Object.keys(this.outbox).length;
+    },
+  };
+  /** Cuando llegan cambios de la nube, se refresca la pantalla actual (salvo en el editor). */
+  function onRemoteChange() {
+    applyTheme();
+    const r = location.hash.slice(2).split(/[/?]/)[0] || 'inicio';
+    if (['editar', 'importar', 'ajustes'].includes(r) || document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    const y = window.scrollY; route(true); window.scrollTo(0, y);
+    toast('Se recibieron cambios del cantoral');
+  }
+
+  async function load() {
+    S.settings = Object.assign({ ...DEFAULT_SETTINGS }, await DB.getKV('settings', {}));
+    S.celebrations = await DB.getKV('celebrations', []);
+    let songs = await DB.all('songs');
+    S.setlists = await DB.all('setlists');
+    S.docs = await DB.getKV('docs', []);
+    let favs = await DB.getKV('favorites', null);
+    if (!favs) favs = songs.filter((s) => s.favorite).map((s) => s.id); // migración de favoritos antiguos
+    S.favs = new Set(favs);
+    const seededVer = await DB.getKV('seedVersion', (await DB.getKV('seeded', false)) ? 1 : 0);
+    if (seededVer < window.SEED_VERSION) {
+      // Actualiza la biblioteca inicial: retira cantos antiguos NO modificados por el usuario y agrega los nuevos.
+      if (seededVer > 0) {
+        const retired = new Set(window.SEED_RETIRED.map(M.normalize));
+        const gone = new Set();
+        for (const s of songs) if (retired.has(M.normalize(s.title)) && s.updatedAt === s.createdAt) { await DB.del('songs', s.id); gone.add(s.id); }
+        songs = songs.filter((s) => !gone.has(s.id));
+        for (const sl of S.setlists) { const n = sl.items.length; sl.items = sl.items.filter((i) => !gone.has(i.songId)); if (sl.items.length !== n) await DB.put('setlists', sl); }
+      }
+      const have = new Set(songs.map((s) => M.normalize(s.title)));
+      const added = window.SEED_SONGS.filter((d) => !have.has(M.normalize(d.title))).map((d) => newSong({ ...d, id: 'seed-' + fileName(d.title) }));
+      if (added.length) await DB.bulkPut('songs', added);
+      songs = songs.concat(added);
+      await DB.setKV('seeded', true);
+      await DB.setKV('seedVersion', window.SEED_VERSION);
+    }
+    S.songs = songs.map(indexSong);
+    S.byId = new Map(S.songs.map((s) => [s.id, s]));
+  }
+
+  /* ================= Búsqueda ================= */
+  function search(q, f = {}) {
+    const toks = M.normalize(q).split(' ').filter(Boolean);
+    let res = S.songs.filter((s) => {
+      if (f.tiempo && !(s.tiempos || []).includes(f.tiempo)) return false;
+      if (f.momento && !(s.momentos || []).includes(f.momento)) return false;
+      if (f.key && keyLabel(s.key) !== f.key) return false;
+      if (f.instrument && !(s.instruments || []).map(M.normalize).includes(M.normalize(f.instrument))) return false;
+      if (f.tag && !(s.tags || []).map(M.normalize).includes(M.normalize(f.tag))) return false;
+      if (f.person && !M.normalize(s.author + ' ' + s.composer).includes(M.normalize(f.person))) return false;
+      if (f.celebration && !(s.celebraciones || []).includes(f.celebration)) return false;
+      if (f.fav && !isFav(s.id)) return false;
+      if (f.source && s.source !== f.source) return false;
+      return toks.every((t) => s._hay.includes(t));
+    });
+    const score = (s) => (toks.length ? toks.reduce((a, t) => a + (s._title.includes(t) ? 10 : 0) + (s._title.startsWith(t) ? 5 : 0), 0) : 0);
+    const sort = f.sort || 'relevancia';
+    res.sort((a, b) => sort === 'recientes' ? b.updatedAt - a.updatedAt : sort === 'tono' ? (keyLabel(a.key) || '~').localeCompare(keyLabel(b.key) || '~') || a.title.localeCompare(b.title, 'es') :
+      (score(b) - score(a)) || a.title.localeCompare(b.title, 'es'));
+    return res;
+  }
+  const keyLabel = (k) => { const p = M.parseKey(k || ''); return p ? M.keyName(p, S.settings.notation) : ''; };
+  function snippet(s, q) {
+    const toks = M.normalize(q).split(' ').filter(Boolean);
+    if (!toks.length) return '';
+    const line = s._lyr.split('\n').find((l) => toks.some((t) => M.normalize(l).includes(t)));
+    return line && !toks.every((t) => s._title.includes(t)) ? '«' + line.slice(0, 90) + '»' : '';
+  }
+  function songItem(s, q) {
+    const tiempos = (s.tiempos || []).slice(0, 3).map((t) => TIEMPO[t] ? TIEMPO[t].name : t).join(' · ');
+    const moms = (s.momentos || []).slice(0, 3).map((m) => MOMENTO[m] ? MOMENTO[m].name : m).join(', ');
+    const snip = q ? snippet(s, q) : '';
+    return `<a class="song-item" href="#/cancion/${s.id}">
+      <div class="body"><div class="t">${isFav(s.id) ? '<span class="fav">★</span> ' : ''}${esc(s.title)}</div>
+      <div class="meta">${esc(snip || [s.author, tiempos, moms].filter(Boolean).join(' — '))}</div></div>
+      <span class="key">${esc(keyLabel(s.key))}</span></a>`;
+  }
+
+  /* ================= Recomendaciones litúrgicas ================= */
+  function recommend(day) {
+    const want = new Set();
+    const season = day.season;
+    want.add(season === 'semana-santa' ? 'semana-santa' : season);
+    if (day.key === 'pentecostes') want.add('pentecostes');
+    if (day.type === 'mariana') want.add('marianas');
+    if (day.type === 'santo') want.add('santos');
+    if (/Solemnidad/.test(day.rankLabel)) want.add('solemnidades');
+    if (/Fiesta/.test(day.rankLabel)) want.add('fiestas');
+    if (/Memoria/.test(day.rankLabel)) want.add('memorias');
+    const noGloria = (season === 'adviento' || season === 'cuaresma' || season === 'semana-santa') && !/Solemnidad|Fiesta/.test(day.rankLabel);
+    const noAleluya = season === 'cuaresma' || season === 'semana-santa' || (season === 'triduo' && day.key !== 'vigilia');
+    const celeb = M.normalize(day.celebration.replace(' (trasladada)', ''));
+    const scored = S.songs.map((s) => {
+      let sc = 0;
+      (s.tiempos || []).forEach((t) => { if (want.has(t)) sc += t === season ? 4 : 3; });
+      if ((s.celebraciones || []).some((c) => M.normalize(c) === celeb)) sc += 8;
+      if (noAleluya && /aleluya|alleluia/.test(M.normalize(s.title + ' ' + s._lyr))) sc = 0;
+      return { s, sc };
+    }).filter((x) => x.sc > 0).sort((a, b) => b.sc - a.sc);
+    const by = {};
+    MOMENTOS.forEach((m) => {
+      if (noGloria && m.id === 'gloria') return;
+      if (noAleluya && m.id === 'aleluya') return;
+      const items = scored.filter((x) => (x.s.momentos || []).includes(m.id)).map((x) => x.s);
+      if (items.length) by[m.id] = items;
+    });
+    return { by, notes: [noGloria ? 'No se dice el Gloria en este día.' : '', noAleluya ? 'No se canta el Aleluya en este tiempo: use otra aclamación al Evangelio.' : ''].filter(Boolean) };
+  }
+  function recommendHTML(day, limit = 3) {
+    const { by, notes } = recommend(day);
+    const keys = Object.keys(by).sort((a, b) => MOMENTOS.findIndex((m) => m.id === a) - MOMENTOS.findIndex((m) => m.id === b));
+    if (!keys.length) return `<p class="muted">Aún no hay cantos clasificados para este tiempo o celebración.${isEditor() ? ' <a href="#/editar/nuevo">Agregue uno</a> o <a href="#/importar">importe</a> su repertorio.' : ''}</p>`;
+    return notes.map((n) => `<p class="warn">${esc(n)}</p>`).join('') + keys.map((k) => `<div style="margin:10px 0"><div class="muted small" style="text-transform:uppercase;letter-spacing:1px">${esc(MOMENTO[k].name)}</div>
+      <div class="song-list">${by[k].slice(0, limit).map((s) => songItem(s)).join('')}</div></div>`).join('');
+  }
+
+  /* ================= Vistas ================= */
+  const routes = {};
+  function route(keepScroll) {
+    S.cleanup.forEach((f) => { try { f(); } catch (e) { /* */ } }); S.cleanup = [];
+    if (!S.user) { renderLogin(); return; }
+    const hash = location.hash.slice(2) || 'inicio';
+    const [path, qs] = hash.split('?');
+    const parts = path.split('/').map(decodeURIComponent);
+    const params = Object.fromEntries(new URLSearchParams(qs || ''));
+    if (['editar', 'importar'].includes(parts[0]) && !isEditor()) { toast('Solo el usuario «' + EDITOR + '» puede agregar o editar cantos'); location.replace('#/inicio'); return; }
+    const r = routes[parts[0]] || routes.inicio;
+    $$('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.r === (parts[0] === 'documento' ? 'documentos' : parts[0]) &&!(parts[0] === 'editar' && parts[1] !== 'nuevo')));
+    $('#sidebar').classList.remove('open'); $('#scrim').classList.remove('show');
+    view().innerHTML = '';
+    view().style.animation = 'none'; void view().offsetWidth; view().style.animation = '';
+    r(parts.slice(1), params);
+    if (!params.keep && keepScroll !== true) window.scrollTo(0, 0);
+  }
+
+  /* ---------- Inicio ---------- */
+  routes.inicio = () => {
+    const tk = todayKey(); const day = getDay(tk);
+    const sunK = C.nextSunday(new Date()); const sun = getDay(sunK);
+    const recent = [...S.songs].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5);
+    const upcoming = S.setlists.filter((x) => x.date >= tk).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
+    view().innerHTML = `
+      <section class="hero" style="--day:${COLOR_VAR[day.color]}">
+        <div class="kicker">${esc(fmtDate(tk))} · Ciclo ${day.cycle} · Año ${day.ferialYear}</div>
+        <h1>${esc(day.celebration)}</h1>
+        <div class="row"><span class="pill"><span class="dot" style="background:${COLOR_VAR[day.color]}"></span>${COLOR_NAME[day.color]}</span>
+        <span class="pill">${esc(day.seasonName)}</span><span class="pill">${esc(day.rankLabel)}</span>
+        ${day.commemorations.map((c) => `<span class="pill">Conmemoración: ${esc(c.name)}</span>`).join('')}
+        ${day.optional.map((c) => `<span class="pill">Memoria libre: ${esc(c.name)}</span>`).join('')}</div>
+        ${day.verificar ? `<p class="warn" style="margin-top:10px">${esc(day.note)}</p>` : ''}
+        <div class="row" style="margin-top:14px"><a class="btn" href="${esc(C.readingsUrl(S.settings.readingsTemplate, tk))}" target="_blank" rel="noopener">Lecturas del día ↗</a>
+        <a class="btn" href="#/calendario/${tk}">Ver en el calendario</a></div>
+      </section>
+      <div class="section-title"><h2>Próximo domingo</h2><span class="muted">${esc(fmtDate(sunK, { day: 'numeric', month: 'long' }))}</span></div>
+      <div class="card" style="border-left:5px solid ${COLOR_VAR[sun.color]}">
+        <h3>${esc(sun.celebration)}</h3>
+        <p class="muted" style="margin:0 0 10px">${esc(sun.seasonName)} · Ciclo ${sun.cycle} · Color ${COLOR_NAME[sun.color].toLowerCase()}</p>
+        <div class="row"><button class="btn primary editor-only" id="prepSunday">Preparar repertorio del domingo</button>
+        <a class="btn" href="${esc(C.readingsUrl(S.settings.readingsTemplate, sunK))}" target="_blank" rel="noopener">Lecturas ↗</a></div>
+        <div class="section-title"><h3 style="margin:0">Cantos recomendados</h3></div>
+        ${recommendHTML(sun, 2)}
+      </div>
+      ${upcoming.length ? `<div class="section-title"><h2>Próximos repertorios</h2></div><div class="cards">${upcoming.map(setlistCard).join('')}</div>` : ''}
+      <div class="section-title"><h2>Modificadas recientemente</h2><a class="muted small" href="#/biblioteca?sort=recientes">ver todas</a></div>
+      <div class="song-list">${recent.map((s) => songItem(s)).join('')}</div>
+      <p class="muted small" style="margin-top:30px">Biblioteca: ${S.songs.length} cantos · ${S.setlists.length} repertorios · ${S.favs.size} favoritos</p>`;
+    $('#prepSunday').onclick = () => createSetlistForDay(sunK, true);
+  };
+
+  /** Completa un repertorio con un canto sugerido por cada momento vacío, sin repetir cantos. */
+  function suggestInto(sl, day) {
+    const { by } = recommend(day); let n = 0;
+    const has = (m) => sl.items.some((i) => i.momento === m);
+    MASS_ORDER.forEach((m) => {
+      if (!by[m] || has(m)) return;
+      if ((m === 'kyrie' && has('acto-penitencial')) || (m === 'aclamacion-evangelio' && has('aleluya')) || (m === 'aleluya' && has('aclamacion-evangelio'))) return;
+      const pick = by[m].find((s) => !sl.items.some((i) => i.songId === s.id));
+      if (pick) { sl.items.push({ songId: pick.id, momento: m, transpose: (pick.prefs && pick.prefs.transpose) || 0 }); n++; }
+    });
+    return n;
+  }
+
+  async function createSetlistForDay(dateKey, suggest) {
+    if (!guardEditor()) return;
+    const day = getDay(dateKey);
+    const existing = S.setlists.find((x) => x.date === dateKey && x.celebration === day.celebration);
+    if (existing) { location.hash = '#/repertorio/' + existing.id; return; }
+    const sl = { id: DB.uid(), name: `${day.celebration}`, date: dateKey, celebration: day.celebration, season: day.season, type: 'misa', notes: '', items: [], createdAt: Date.now() };
+    if (suggest) {
+      suggestInto(sl, day);
+    }
+    await saveSetlist(sl);
+    toast(suggest && sl.items.length ? 'Repertorio creado con cantos sugeridos' : 'Repertorio creado');
+    location.hash = '#/repertorio/' + sl.id;
+  }
+
+  /* ---------- Biblioteca ---------- */
+  routes.biblioteca = (_, params) => {
+    const f = { tiempo: params.tiempo || '', momento: params.momento || '', key: params.key || '', instrument: params.instrument || '', tag: params.tag || '', person: params.person || '', fav: !!params.fav, source: params.source || '', sort: params.sort || 'relevancia' };
+    let q = params.q || '';
+    const keys = uniq(S.songs.map((s) => keyLabel(s.key)).filter(Boolean)).sort();
+    const instruments = uniq(S.songs.flatMap((s) => s.instruments || [])).sort();
+    const tags = uniq(S.songs.flatMap((s) => s.tags || [])).sort((a, b) => a.localeCompare(b, 'es'));
+    const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
+    view().innerHTML = `
+      <div class="row"><h1 style="margin:0">Biblioteca</h1><span class="spacer"></span>
+        <a class="btn editor-only" href="#/importar">Importar</a><a class="btn primary editor-only" href="#/editar/nuevo">＋ Nueva canción</a></div>
+      <div class="filters">
+        <input type="search" id="q" placeholder="Título, fragmento de letra, autor…" value="${esc(q)}" style="flex:1;min-width:220px">
+        <select id="fTiempo"><option value="">Todos los tiempos</option>${TIEMPOS.map((t) => opt(t.id, t.name, f.tiempo)).join('')}</select>
+        <select id="fMomento"><option value="">Todos los momentos</option>${MOMENTOS.map((m) => opt(m.id, m.name, f.momento)).join('')}</select>
+        <select id="fKey"><option value="">Tonalidad</option>${keys.map((k) => opt(k, k, f.key)).join('')}</select>
+        <select id="fInst"><option value="">Instrumento</option>${instruments.map((k) => opt(k, k, f.instrument)).join('')}</select>
+        <select id="fTag"><option value="">Etiqueta</option>${tags.map((k) => opt(k, k, f.tag)).join('')}</select>
+        <input type="text" id="fPerson" placeholder="Autor / compositor" value="${esc(f.person)}" style="width:170px">
+        <select id="fSource"><option value="">Toda fuente</option>${Object.entries(SOURCES).map(([k, v]) => opt(k, v, f.source)).join('')}</select>
+        <select id="fSort">${opt('relevancia', 'Orden: título / relevancia', f.sort)}${opt('recientes', 'Orden: recientes', f.sort)}${opt('tono', 'Orden: tonalidad', f.sort)}</select>
+        <button class="btn ${f.fav ? 'on' : ''}" id="fFav">★ Favoritos</button>
+        <button class="btn" id="fClear">Limpiar</button>
+      </div>
+      <div class="muted small" id="count"></div>
+      <div class="song-list" id="results" style="margin-top:8px"></div>`;
+    const run = () => {
+      const res = search(q, f);
+      $('#count').textContent = `${res.length} canto${res.length === 1 ? '' : 's'}`;
+      const max = 300;
+      $('#results').innerHTML = res.length ? res.slice(0, max).map((s) => songItem(s, q)).join('') + (res.length > max ? `<p class="muted">Mostrando ${max} de ${res.length}. Refine la búsqueda.</p>` : '') : '<div class="empty-state">No se encontraron cantos con esos criterios.</div>';
+      const p = new URLSearchParams(Object.entries({ q, ...f, fav: f.fav ? '1' : '' }).filter(([k, v]) => v && !(k === 'sort' && v === 'relevancia')));
+      history.replaceState(null, '', '#/biblioteca' + (p.toString() ? '?' + p : ''));
+    };
+    $('#q').oninput = (e) => { q = e.target.value; run(); };
+    [['#fTiempo', 'tiempo'], ['#fMomento', 'momento'], ['#fKey', 'key'], ['#fInst', 'instrument'], ['#fTag', 'tag'], ['#fSource', 'source'], ['#fSort', 'sort']].forEach(([id, k]) => { $(id).onchange = (e) => { f[k] = e.target.value; run(); }; });
+    $('#fPerson').oninput = (e) => { f.person = e.target.value; run(); };
+    $('#fFav').onclick = (e) => { f.fav = !f.fav; e.target.classList.toggle('on', f.fav); run(); };
+    $('#fClear').onclick = () => { location.hash = '#/biblioteca'; };
+    run();
+    $('#q').focus();
+  };
+
+  routes.favoritos = () => {
+    const favs = S.songs.filter((s) => isFav(s.id)).sort((a, b) => a.title.localeCompare(b.title, 'es'));
+    view().innerHTML = `<h1>Favoritos</h1>${favs.length ? `<div class="song-list">${favs.map((s) => songItem(s)).join('')}</div>` : '<div class="empty-state">Aún no hay favoritos. Pulse ☆ en cualquier canción para guardarla aquí.</div>'}`;
+  };
+
+  /* ---------- Tiempos litúrgicos ---------- */
+  routes.tiempos = (parts, params) => {
+    if (parts[0]) return tiempoDetail(parts[0], params);
+    view().innerHTML = `<h1>Tiempos y celebraciones</h1><p class="muted">Navegue desde el tiempo litúrgico hasta la celebración, el momento de la misa y la canción.</p>
+      <div class="cards">${TIEMPOS.map((t) => {
+        const n = S.songs.filter((s) => (s.tiempos || []).includes(t.id)).length;
+        return `<a class="card season-card" style="--sc:${COLOR_VAR[t.color]}" href="#/tiempos/${t.id}"><h3>${esc(t.name)}</h3><div class="muted small">${esc(t.desc)}</div><div class="small" style="margin-top:8px"><b>${n}</b> canto${n === 1 ? '' : 's'}</div></a>`;
+      }).join('')}</div>`;
+  };
+  function tiempoDetail(id, params) {
+    const t = TIEMPO[id]; if (!t) return routes.tiempos([]);
+    const songs = S.songs.filter((s) => (s.tiempos || []).includes(id));
+    const celebs = uniq(songs.flatMap((s) => s.celebraciones || [])).sort((a, b) => a.localeCompare(b, 'es'));
+    const cel = params.celebracion || '';
+    const filtered = cel ? songs.filter((s) => (s.celebraciones || []).includes(cel)) : songs;
+    const groups = MOMENTOS.map((m) => ({ m, items: filtered.filter((s) => (s.momentos || []).includes(m.id)).sort((a, b) => a.title.localeCompare(b.title, 'es')) })).filter((g) => g.items.length);
+    const noMoment = filtered.filter((s) => !(s.momentos || []).length);
+    view().innerHTML = `<a class="muted small" href="#/tiempos">← Tiempos litúrgicos</a>
+      <h1 style="border-left:6px solid ${COLOR_VAR[t.color]};padding-left:12px">${esc(t.name)}</h1>
+      <p class="muted">${esc(t.desc)} · ${songs.length} cantos</p>
+      ${celebs.length ? `<div class="chips" style="margin:10px 0 18px"><a class="chip ${!cel ? 'on' : ''}" href="#/tiempos/${id}">Todas las celebraciones</a>${celebs.map((c) => `<a class="chip ${c === cel ? 'on' : ''}" href="#/tiempos/${id}?celebracion=${encodeURIComponent(c)}">${esc(c)}</a>`).join('')}</div>` : ''}
+      ${groups.map((g) => `<div class="section-title"><h3 style="margin:0">${esc(g.m.name)}</h3><span class="muted small">${g.items.length}</span></div><div class="song-list">${g.items.map((s) => songItem(s)).join('')}</div>`).join('') || '<div class="empty-state">Todavía no hay cantos en este tiempo.</div>'}
+      ${noMoment.length ? `<div class="section-title"><h3 style="margin:0">Sin momento asignado</h3></div><div class="song-list">${noMoment.map((s) => songItem(s)).join('')}</div>` : ''}`;
+  }
+
+  /* ---------- Vista de canción ---------- */
+  function renderLyrics(src, o) {
+    const parsed = M.parseChordPro(src);
+    let html = '';
+    const shift = o.semis - o.capo;
+    parsed.lines.forEach((l) => {
+      if (l.type === 'empty') { html += '<div class="ln empty"></div>'; return; }
+      if (l.type === 'section') { html += `<div class="ln section">${esc(l.text)}</div>`; return; }
+      if (l.type === 'comment') { html += `<div class="ln ${o.mode === 'lyrics' ? 'section' : 'comment'}">${esc(l.text)}</div>`; return; }
+      const cls = 'ln' + (l.chorus ? ' chorus' : '');
+      if (o.mode === 'lyrics') {
+        const text = l.segments.map((s) => s.text).join('').replace(/\s{2,}/g, ' ').trim();
+        if (text) html += `<div class="${cls}">${esc(text)}</div>`;
+        return;
+      }
+      if (!l.segments.some((s) => s.chord)) { html += `<div class="${cls}">${esc(l.segments.map((s) => s.text).join(''))}</div>`; return; }
+      let line = `<div class="${cls}">`;
+      let word = '';
+      const flush = () => { if (word) { line += `<span class="w">${word}</span>`; word = ''; } };
+      l.segments.forEach((seg) => {
+        const chord = seg.chord ? M.transposeChord(seg.chord, shift, o.flats, o.notation) : '';
+        const pieces = seg.text.match(/\S+\s*|\s+/g) || [''];
+        pieces.forEach((p, i) => {
+          const c = i === 0 ? chord : '';
+          word += `<span class="seg"><span class="ch" ${c ? `data-ch="${esc(c)}"` : ''}>${esc(c)}</span><span class="tx">${esc(p) || (c ? '&nbsp;' : '')}</span></span>`;
+          if (/\s$/.test(p) || p === '') flush();
+        });
+      });
+      flush();
+      html += line + '</div>';
+    });
+    return html;
+  }
+
+  routes.cancion = (parts, params) => {
+    const s = S.byId.get(parts[0]);
+    if (!s) { view().innerHTML = '<div class="empty-state">Canción no encontrada. <a href="#/biblioteca">Volver a la biblioteca</a></div>'; return; }
+    const rep = params.rep ? S.setlists.find((x) => x.id === params.rep) : null;
+    const repIdx = rep ? Number(params.i || 0) : -1;
+    const repItem = rep ? rep.items[repIdx] : null;
+    const origKey = M.parseKey(s.key) || M.parseKey(M.chordsInSong(s.lyrics)[0] || '');
+    const st = { mode: S.settings.mode, semis: repItem ? repItem.transpose || 0 : (s.prefs && s.prefs.transpose) || 0 };
+    view().innerHTML = `
+      ${rep ? `<div class="song-nav"><a class="btn small" href="#/repertorio/${rep.id}">← ${esc(rep.name)}</a><span class="muted small">${repIdx + 1} / ${rep.items.length}${repItem && repItem.momento ? ' · ' + esc(MOMENTO[repItem.momento] ? MOMENTO[repItem.momento].name : '') : ''}</span></div>` : ''}
+      <div class="song-head">
+        <div style="flex:1;min-width:240px"><h1>${esc(s.title)}</h1>
+          <div class="muted">${[s.author && 'Letra: ' + s.author, s.composer && 'Música: ' + s.composer].filter(Boolean).map(esc).join(' · ')}</div></div>
+        <div class="row">
+          <button class="icon-btn" id="favBtn" title="Favorito (solo en este dispositivo)">${isFav(s.id) ? '★' : '☆'}</button>
+          <button class="btn editor-only" id="addSet">＋ Repertorio</button>
+          <a class="btn editor-only" href="#/editar/${s.id}">Editar</a>
+          <button class="btn" id="moreBtn">⋯</button>
+        </div>
+      </div>
+      <div class="toolbar" id="tb">
+        <div class="grp seg-ctrl" role="group" aria-label="Modo de visualización"><button data-mode="chords">Letra y acordes</button><button data-mode="lyrics">Solo letra</button></div>
+        <div class="grp chords-only"><span class="small muted">Transportar</span>
+          <button class="icon-btn small" id="tDown" title="Bajar un semitono">−</button>
+          <div class="keybox" id="keyBox"></div>
+          <button class="icon-btn small" id="tUp" title="Subir un semitono">+</button>
+          <button class="btn small" id="tReset" title="Volver a la tonalidad original">Original</button></div>
+        <div class="grp"><button class="btn small" id="fsBtn" title="Pantalla completa">⛶ Pantalla completa</button></div>
+      </div>
+      <div class="song-stage" id="stage"><div class="song-body" id="body"></div></div>
+      ${rep ? `<div class="song-nav">${repIdx > 0 ? `<a class="btn" href="#/cancion/${rep.items[repIdx - 1].songId}?rep=${rep.id}&i=${repIdx - 1}">← Anterior</a>` : '<span></span>'}${repIdx < rep.items.length - 1 ? `<a class="btn primary" href="#/cancion/${rep.items[repIdx + 1].songId}?rep=${rep.id}&i=${repIdx + 1}">Siguiente: ${esc((S.byId.get(rep.items[repIdx + 1].songId) || {}).title || '')} →</a>` : ''}</div>` : ''}
+      <div class="card" style="margin-top:24px"><h3>Ficha del canto</h3><div class="info-grid">
+        <div><b>Tonalidad original</b>${esc(origKey ? M.keyLongName(origKey) + ' (' + M.keyName(origKey, 'american') + ')' : '—')}</div>
+        <div><b>Ritmo</b>${esc(s.rhythm || '—')}</div>
+        <div><b>Capo recomendado</b>${s.capo ? s.capo : 'Sin capo'}</div><div><b>Instrumentos</b>${esc((s.instruments || []).join(', ') || '—')}</div>
+        <div><b>Tiempos</b>${(s.tiempos || []).map((t) => `<a href="#/tiempos/${t}">${esc(TIEMPO[t] ? TIEMPO[t].name : t)}</a>`).join(', ') || '—'}</div>
+        <div><b>Momentos</b>${(s.momentos || []).map((m) => `<a href="#/biblioteca?momento=${m}">${esc(MOMENTO[m] ? MOMENTO[m].name : m)}</a>`).join(', ') || '—'}</div>
+        <div><b>Celebraciones</b>${esc((s.celebraciones || []).join('; ') || '—')}</div>
+        <div><b>Etiquetas</b>${(s.tags || []).map((t) => `<a href="#/biblioteca?tag=${encodeURIComponent(t)}">${esc(t)}</a>`).join(', ') || '—'}</div>
+        <div><b>Fuente / licencia</b>${esc(SOURCES[s.source] || s.source || '—')}${s.sourceUrl ? ` · <a href="${esc(s.sourceUrl)}" target="_blank" rel="noopener">enlace ↗</a>` : ''}</div>
+        <div><b>Creada</b>${fmtTs(s.createdAt)}</div><div><b>Modificada</b>${fmtTs(s.updatedAt)}</div>
+      </div>${s.notes ? `<p class="small" style="margin-top:12px"><b>Observaciones:</b> ${esc(s.notes)}</p>` : ''}</div>`;
+
+    const body = $('#body'), stage = $('#stage');
+    const notation = S.settings.notation;
+    function draw() {
+      st.semis = ((st.semis % 12) + 18) % 12 - 6; // rango −6…+5
+      const key = M.transposeKey(origKey, st.semis);
+      const flats = key ? M.keyPrefersFlats(key.pc, key.minor) : false;
+      body.className = 'song-body' + (st.mode === 'lyrics' ? ' lyrics-mode' : '');
+      body.innerHTML = renderLyrics(s.lyrics, { mode: st.mode, semis: st.semis, capo: 0, flats, notation });
+      $$('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === st.mode));
+      $$('.chords-only').forEach((g) => { g.style.display = st.mode === 'chords' ? '' : 'none'; });
+      $('#keyBox').innerHTML = key ? `${esc(M.keyName(key, notation))}<small>${st.semis ? (st.semis > 0 ? '+' : '') + st.semis + ' semitono' + (Math.abs(st.semis) === 1 ? '' : 's') : 'original'}</small>` : `${st.semis > 0 ? '+' : ''}${st.semis}<small>semitonos</small>`;
+    }
+    draw();
+    $$('[data-mode]').forEach((b) => { b.onclick = () => { st.mode = b.dataset.mode; S.settings.mode = st.mode; saveSettings(); draw(); }; });
+    $('#tUp').onclick = () => { st.semis++; draw(); };
+    $('#tDown').onclick = () => { st.semis--; draw(); };
+    $('#tReset').onclick = () => { st.semis = 0; draw(); };
+    $('#fsBtn').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else if (stage.requestFullscreen) stage.requestFullscreen().catch(() => toast('Pantalla completa no disponible')); else toast('Pantalla completa no disponible en este navegador'); };
+    $('#favBtn').onclick = async (e) => { const on = await toggleFav(s.id); e.target.textContent = on ? '★' : '☆'; toast(on ? 'Añadida a favoritos' : 'Quitada de favoritos'); };
+    $('#addSet').onclick = () => addToSetlistModal(s, st.semis);
+    $('#moreBtn').onclick = () => songMenu(s, st);
+    S.cleanup.push(() => { if (document.fullscreenElement) document.exitFullscreen(); });
+  };
+
+  function songMenu(s, st) {
+    modal(`<h2>${esc(s.title)}</h2><div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn editor-only" data-a="dup">Duplicar canción</button>
+      <button class="btn" data-a="cho">Exportar como ChordPro (.cho)${st.semis ? ' en el tono actual' : ''}</button>
+      <button class="btn" data-a="pdfc">Imprimir / PDF con acordes</button>
+      <button class="btn" data-a="pdfl">Imprimir / PDF solo letra</button>
+      <button class="btn danger editor-only" data-a="del">Eliminar canción…</button>
+      <button class="btn" data-close>Cancelar</button></div>`, (box, close) => {
+      box.onclick = async (e) => {
+        const a = e.target.dataset.a; if (!a) return;
+        if (a === 'dup') { const c = newSong({ ...clean(s), id: DB.uid(), title: s.title + ' (copia)', createdAt: Date.now() }); await saveSong(c); close(); toast('Canción duplicada'); location.hash = '#/editar/' + c.id; }
+        if (a === 'cho') { const flats = keyFlatsFor(s, st.semis); download(fileName(s.title) + '.cho', toChordPro(s, st.semis, flats), 'text/plain'); close(); }
+        if (a === 'pdfc' || a === 'pdfl') { close(); location.hash = `#/imprimir/cancion/${s.id}?modo=${a === 'pdfc' ? 'acordes' : 'letra'}&t=${st.semis}`; }
+        if (a === 'del') {
+          if (confirm(`¿Eliminar definitivamente «${s.title}»? También se quitará de los repertorios. Esta acción no se puede deshacer (salvo desde un respaldo).`)) { await deleteSong(s.id); close(); toast('Canción eliminada'); location.hash = '#/biblioteca'; }
+        }
+      };
+    });
+  }
+  const fileName = (t) => M.normalize(t).replace(/\s+/g, '-').slice(0, 60) || 'cancion';
+  function keyFlatsFor(s, semis) { const k = M.parseKey(s.key) || M.parseKey(M.chordsInSong(s.lyrics)[0] || ''); const t = M.transposeKey(k, semis); return t ? M.keyPrefersFlats(t.pc, t.minor) : false; }
+  function toChordPro(s, semis, flats) {
+    const k = M.parseKey(s.key);
+    const head = [`{title: ${s.title}}`, s.author && `{lyricist: ${s.author}}`, s.composer && `{composer: ${s.composer}}`, k && `{key: ${M.keyName(M.transposeKey(k, semis || 0), 'american')}}`, s.capo && `{capo: ${s.capo}}`, s.timeSignature && `{time: ${s.timeSignature}}`, s.bpm && `{tempo: ${s.bpm}}`].filter(Boolean);
+    return head.join('\n') + '\n\n' + (semis ? M.transposeChordPro(s.lyrics, semis, flats) : s.lyrics) + '\n';
+  }
+
+  function addToSetlistModal(s, semis) {
+    const sorted = [...S.setlists].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    modal(`<h2>Agregar a repertorio</h2><p class="muted small">«${esc(s.title)}»${semis ? ` · tono ${semis > 0 ? '+' : ''}${semis}` : ''}</p>
+      <label class="field">Momento<select id="mMom">${(s.momentos || []).concat(MOMENTOS.map((m) => m.id)).filter((v, i, a) => a.indexOf(v) === i).map((m) => `<option value="${m}">${esc(MOMENTO[m] ? MOMENTO[m].name : m)}</option>`).join('')}</select></label>
+      <div style="display:flex;flex-direction:column;gap:6px;margin:12px 0">${sorted.map((sl) => `<button class="btn" data-id="${sl.id}" style="justify-content:space-between"><span>${esc(sl.name)}</span><span class="muted small">${sl.date ? esc(fmtDate(sl.date, { day: 'numeric', month: 'short', year: 'numeric' })) : ''}</span></button>`).join('') || '<p class="muted">No hay repertorios aún.</p>'}</div>
+      <div class="row"><input type="text" id="mNew" placeholder="Nuevo repertorio…" style="flex:1"><button class="btn primary" id="mCreate">Crear y agregar</button></div>
+      <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" data-close>Cerrar</button></div>`, (box, close) => {
+      const add = async (sl) => { sl.items.push({ songId: s.id, momento: $('#mMom', box).value, transpose: semis || 0 }); await saveSetlist(sl); close(); toast('Agregada a «' + sl.name + '»'); };
+      box.querySelectorAll('[data-id]').forEach((b) => { b.onclick = () => add(S.setlists.find((x) => x.id === b.dataset.id)); });
+      $('#mCreate', box).onclick = () => { const name = $('#mNew', box).value.trim(); if (!name) return toast('Escriba un nombre'); add({ id: DB.uid(), name, date: todayKey(), celebration: '', type: 'misa', notes: '', items: [], createdAt: Date.now() }); };
+    });
+  }
+
+  /* ---------- Editor ---------- */
+  routes.editar = (parts) => {
+    const isNew = parts[0] === 'nuevo';
+    const s = isNew ? newSong({}) : S.byId.get(parts[0]);
+    if (!s) { view().innerHTML = '<div class="empty-state">Canción no encontrada.</div>'; return; }
+    const checks = (items, sel, name) => items.map((i) => `<label><input type="checkbox" name="${name}" value="${i.id}" ${(sel || []).includes(i.id) ? 'checked' : ''}> ${esc(i.name)}</label>`).join('');
+    const knownCelebs = uniq(S.songs.flatMap((x) => x.celebraciones || []).concat(C.SANCTORAL.map((c) => c.name))).sort((a, b) => a.localeCompare(b, 'es'));
+    view().innerHTML = `
+      <div class="row"><h1 style="margin:0">${isNew ? 'Nueva canción' : 'Editar canción'}</h1><span class="spacer"></span>
+        ${isNew ? '' : `<a class="btn" href="#/cancion/${s.id}">Cancelar</a>`}<button class="btn primary" id="save">Guardar</button></div>
+      <p class="muted small">Escriba los acordes entre corchetes justo antes de la sílaba donde cambian: <code>[G]Hoy venimos [D]ante Ti</code>. También puede pegar el formato tradicional (acordes en una línea, letra debajo) y pulsar «Convertir».</p>
+      <div class="editor">
+        <div>
+          <fieldset><legend>Datos principales</legend><div class="grid2">
+            <label class="field" style="grid-column:1/-1">Título *<input type="text" id="eTitle" value="${esc(s.title)}" required></label>
+            <label class="field">Autor (letra)<input type="text" id="eAuthor" value="${esc(s.author)}"></label>
+            <label class="field">Compositor (música)<input type="text" id="eComposer" value="${esc(s.composer)}"></label>
+            <label class="field">Tonalidad original<input type="text" id="eKey" value="${esc(s.key)}" placeholder="G, Em, Sol, Mim…"></label>
+            <label class="field">Ritmo<input type="text" id="eRhythm" value="${esc(s.rhythm)}" placeholder="Balada, vals, marcha…"></label>
+            <label class="field">Capo recomendado<input type="number" id="eCapo" value="${esc(s.capo)}" min="0" max="11"></label>
+            <label class="field">Instrumentos sugeridos<input type="text" id="eInst" value="${esc((s.instruments || []).join(', '))}" placeholder="guitarra, piano, órgano"></label>
+          </div></fieldset>
+          <fieldset><legend>Letra y acordes (ChordPro)</legend>
+            <div class="row" style="margin-bottom:8px"><button class="btn small" id="conv">Convertir acordes sobre la letra → ChordPro</button>
+            <button class="btn small" id="trDown">Transponer texto −1</button><button class="btn small" id="trUp">Transponer texto +1</button>
+            <button class="btn small" id="insChorus">Insertar coro</button></div>
+            <textarea class="lyrics" id="eLyrics" spellcheck="false">${esc(s.lyrics)}</textarea></fieldset>
+          <fieldset><legend>Tiempo litúrgico</legend><div class="checks">${checks(TIEMPOS, s.tiempos, 'tiempo')}</div></fieldset>
+          <fieldset><legend>Momento de la celebración</legend><div class="checks">${checks(MOMENTOS, s.momentos, 'momento')}</div></fieldset>
+          <fieldset><legend>Clasificación adicional</legend><div class="grid2">
+            <label class="field" style="grid-column:1/-1">Celebraciones (separadas por «;»)<input type="text" id="eCeleb" list="celebList" value="${esc((s.celebraciones || []).join('; '))}" placeholder="Domingo de Pentecostés; Santísimo Cuerpo y Sangre de Cristo"></label>
+            <datalist id="celebList">${knownCelebs.map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
+            <label class="field" style="grid-column:1/-1">Etiquetas (separadas por comas)<input type="text" id="eTags" value="${esc((s.tags || []).join(', '))}"></label>
+            <label class="field">Fuente / licencia<select id="eSource">${Object.entries(SOURCES).map(([k, v]) => `<option value="${k}" ${s.source === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+            <label class="field">Enlace a la fuente autorizada<input type="url" id="eUrl" value="${esc(s.sourceUrl)}" placeholder="https://"></label>
+            <label class="field" style="grid-column:1/-1">Observaciones<textarea id="eNotes" rows="3">${esc(s.notes)}</textarea></label>
+          </div></fieldset>
+        </div>
+        <div><div class="card preview" style="position:sticky;top:80px"><div class="row"><h3 style="margin:0">Vista previa</h3><span class="spacer"></span><span class="muted small" id="pvKey"></span></div><div class="song-body" id="pv"></div></div></div>
+      </div>`;
+    const ta = $('#eLyrics');
+    const pv = () => {
+      const k = M.parseKey($('#eKey').value) || M.parseKey(M.chordsInSong(ta.value)[0] || '');
+      $('#pv').innerHTML = renderLyrics(ta.value, { mode: 'chords', semis: 0, capo: 0, flats: k ? M.keyPrefersFlats(k.pc, k.minor) : false, notation: S.settings.notation });
+      $('#pvKey').textContent = k ? M.keyLongName(k) : '';
+    };
+    ta.oninput = pv; $('#eKey').oninput = pv; pv();
+    $('#conv').onclick = () => { ta.value = M.chordsOverLyricsToChordPro(ta.value); pv(); toast('Convertido a ChordPro'); };
+    const tr = (n) => { const k = M.parseKey($('#eKey').value); const nk = M.transposeKey(k, n); const flats = nk ? M.keyPrefersFlats(nk.pc, nk.minor) : n < 0; ta.value = M.transposeChordPro(ta.value, n, flats); if (nk) $('#eKey').value = M.keyName(nk, 'american'); pv(); };
+    $('#trUp').onclick = () => tr(1); $('#trDown').onclick = () => tr(-1);
+    $('#insChorus').onclick = () => { const p = ta.selectionStart; ta.setRangeText('{soc: Coro}\n\n{eoc}\n', p, ta.selectionEnd, 'end'); pv(); ta.focus(); };
+    if (!s.lyrics) {
+      // Si se pega texto con acordes sobre la letra, ofrecer conversión automática
+      ta.addEventListener('paste', () => setTimeout(() => { if (M.looksLikeChordsOverLyrics(ta.value) && confirm('El texto parece tener los acordes sobre la letra. ¿Convertir a ChordPro para que la transposición funcione?')) { ta.value = M.chordsOverLyricsToChordPro(ta.value); pv(); } }, 0));
+    }
+    $('#save').onclick = async () => {
+      const title = $('#eTitle').value.trim();
+      if (!title) { toast('El título es obligatorio'); $('#eTitle').focus(); return; }
+      const key = $('#eKey').value.trim();
+      if (key && !M.parseKey(key)) { toast('Tonalidad no válida (ej.: G, Em, Sol, Mim)'); $('#eKey').focus(); return; }
+      Object.assign(s, {
+        title, author: $('#eAuthor').value.trim(), composer: $('#eComposer').value.trim(), key,
+        rhythm: $('#eRhythm').value.trim(),
+        capo: Number($('#eCapo').value) || 0, instruments: list($('#eInst').value), lyrics: ta.value.replace(/\s+$/, ''),
+        tiempos: $$('input[name=tiempo]:checked').map((i) => i.value), momentos: $$('input[name=momento]:checked').map((i) => i.value),
+        celebraciones: $('#eCeleb').value.split(';').map((x) => x.trim()).filter(Boolean), tags: list($('#eTags').value),
+        source: $('#eSource').value, sourceUrl: $('#eUrl').value.trim(), notes: $('#eNotes').value.trim(),
+      });
+      await saveSong(s);
+      toast('Canción guardada');
+      location.hash = '#/cancion/' + s.id;
+    };
+  };
+
+  /* ---------- Importar ---------- */
+  function parseImportedText(text, filename) {
+    const chunks = String(text).replace(/\r\n?/g, '\n').split(/\n(?:-{3,}|\{(?:new_song|ns)\})\n/i);
+    return chunks.map((chunk) => {
+      let body = chunk.trim();
+      if (!body) return null;
+      const { meta } = M.parseChordPro(body);
+      body = body.split('\n').filter((l) => !/^\s*\{\s*(title|t|subtitle|st|artist|composer|lyricist|key|capo|tempo|time)\s*:/i.test(l)).join('\n').trim();
+      let title = meta.title;
+      if (!title) {
+        const lines = body.split('\n'); const first = lines[0] || '';
+        if (first && !M.isChordLine(first) && !/\[/.test(first) && first.length < 80) { title = first.trim(); body = lines.slice(1).join('\n').trim(); }
+      }
+      if (!title) title = (filename || 'Canción importada').replace(/\.[^.]+$/, '');
+      if (M.looksLikeChordsOverLyrics(body)) body = M.chordsOverLyricsToChordPro(body);
+      return newSong({ title, lyrics: body, author: meta.lyricist || meta.artist || '', composer: meta.composer || '', key: meta.key && M.parseKey(meta.key) ? meta.key : '', capo: Number(meta.capo) || 0, bpm: Number(meta.tempo) || 80, timeSignature: meta.time || '4/4', source: 'usuario' });
+    }).filter(Boolean);
+  }
+  async function importBackup(data, replace) {
+    if (replace) { await DB.clear('songs'); await DB.clear('setlists'); }
+    const songs = (data.songs || []).map((x) => newSong(x));
+    await DB.bulkPut('songs', songs);
+    await DB.bulkPut('setlists', data.setlists || []);
+    if (data.settings) { S.settings = Object.assign({ ...DEFAULT_SETTINGS }, data.settings); await saveSettings(); }
+    if (data.celebrations) { S.celebrations = data.celebrations; await DB.setKV('celebrations', S.celebrations); }
+    for (const d of data.docs || []) { const { b64, ...meta } = d; meta.path = null; if (b64) await saveDoc(meta, Cloud.unb64(b64)); }
+    await DB.setKV('seeded', true);
+    await load();
+    if (isEditor()) Sync.publishAll();
+    return songs.length;
+  }
+  routes.importar = () => {
+    view().innerHTML = `<h1>Importar canciones</h1>
+      <div class="grid2">
+        <div class="card"><h3>Desde archivos</h3><p class="muted small">Formatos: <b>.txt</b> (acordes sobre la letra o ChordPro), <b>.cho / .chordpro / .crd / .pro</b> (ChordPro), <b>.json</b> (respaldo del Cantoral o lista de canciones). Puede seleccionar varios archivos. En un .txt puede separar varias canciones con una línea <code>---</code>.</p>
+          <input type="file" id="files" multiple accept=".txt,.cho,.chordpro,.crd,.pro,.json,text/plain,application/json"></div>
+        <div class="card"><h3>Pegar texto</h3><p class="muted small">La primera línea se usará como título si no hay directiva <code>{title: …}</code>.</p>
+          <textarea id="paste" rows="10" placeholder="Título del canto&#10;G         D&#10;Hoy venimos ante Ti&#10;..." style="font-family:Consolas,monospace"></textarea>
+          <div class="row" style="margin-top:8px"><button class="btn primary" id="pasteBtn">Importar texto</button></div></div>
+      </div>
+      <div id="impRes" style="margin-top:18px"></div>
+      <div class="card" style="margin-top:18px"><h3>Derechos de autor</h3><p class="small">Importe solo cantos de <b>dominio público</b>, con <b>permiso</b> del titular, o textos litúrgicos oficiales. Muchos cantos católicos contemporáneos están protegidos: para uso parroquial, consulte licencias como las de su editorial o sociedad de gestión. Indique la fuente y el enlace autorizado en la ficha de cada canción.</p>
+      <p class="small">Fuentes de dominio público útiles: <a href="https://www.cpdl.org" target="_blank" rel="noopener">CPDL (Choral Public Domain Library)</a>, <a href="https://gregobase.selapa.net" target="_blank" rel="noopener">GregoBase (canto gregoriano)</a>, <a href="https://hymnary.org" target="_blank" rel="noopener">Hymnary.org</a> (verifique el estado de derechos de cada texto).</p></div>`;
+    const showRes = (songs) => {
+      $('#impRes').innerHTML = `<div class="card"><h3>${songs.length} canción(es) importada(s)</h3><p class="muted small">Revise cada una para asignar tiempo litúrgico y momento de la misa.</p><div class="song-list">${songs.map((s) => songItem(s)).join('')}</div></div>`;
+    };
+    $('#files').onchange = async (e) => {
+      const imported = [];
+      for (const file of e.target.files) {
+        const text = await file.text();
+        if (/\.json$/i.test(file.name)) {
+          let data; try { data = JSON.parse(text); } catch (err) { toast('JSON no válido: ' + file.name); continue; }
+          if (data && data.app === 'cantoral-liturgico') {
+            const replace = confirm('Es un respaldo completo del Cantoral.\n\nAceptar = REEMPLAZAR toda la biblioteca actual por el respaldo.\nCancelar = COMBINAR (agrega y actualiza sin borrar).');
+            const n = await importBackup(data, replace); toast(`Respaldo restaurado: ${n} cantos`); routes.importar(); return;
+          }
+          const arr = Array.isArray(data) ? data : data.songs || [];
+          for (const x of arr) { if (x && x.title) imported.push(await saveSong(newSong({ ...x, id: x.id && !S.byId.has(x.id) ? x.id : DB.uid() }))); }
+        } else {
+          for (const song of parseImportedText(text, file.name)) imported.push(await saveSong(song));
+        }
+      }
+      showRes(imported); e.target.value = '';
+    };
+    $('#pasteBtn').onclick = async () => {
+      const t = $('#paste').value; if (!t.trim()) return toast('Pegue el texto de una canción');
+      const imported = []; for (const song of parseImportedText(t, 'Canción importada')) imported.push(await saveSong(song));
+      $('#paste').value = ''; showRes(imported);
+    };
+  };
+
+  /* ---------- Repertorios ---------- */
+  function setlistCard(sl) {
+    const day = sl.date ? getDay(sl.date) : null;
+    return `<a class="card season-card" style="--sc:${day ? COLOR_VAR[day.color] : 'var(--line)'}" href="#/repertorio/${sl.id}"><h3>${esc(sl.name)}</h3>
+      <div class="muted small">${sl.date ? esc(fmtDate(sl.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })) : 'Sin fecha'} · ${sl.items.length} canto${sl.items.length === 1 ? '' : 's'}</div>
+      ${sl.celebration ? `<div class="small" style="margin-top:6px">${esc(sl.celebration)}</div>` : ''}</a>`;
+  }
+  routes.repertorios = (_, params) => {
+    const tk = todayKey();
+    const tab = params.ver || 'proximos';
+    const test = {
+      todos: () => true, proximos: (x) => (x.date || '9999') >= tk, pasados: (x) => (x.date || '9999') < tk,
+      temporada: (x) => x.type === 'temporada', coro: (x) => x.type === 'coro',
+    }[tab] || (() => true);
+    const filtered = S.setlists.filter(test)
+      .sort((a, b) => tab === 'pasados' ? (b.date || '').localeCompare(a.date || '') : (a.date || '').localeCompare(b.date || ''));
+    view().innerHTML = `<div class="row"><h1 style="margin:0">Repertorios</h1><span class="spacer"></span>
+      <button class="btn editor-only" id="newSunday">Repertorio del domingo</button><button class="btn primary editor-only" id="newSet">＋ Nuevo repertorio</button></div>
+      <div class="chips" style="margin:14px 0">${[['proximos', 'Próximos'], ['pasados', 'Pasados'], ['temporada', 'Por tiempo litúrgico'], ['coro', 'Repertorios de coro'], ['todos', 'Todos']].map(([k, l]) => `<a class="chip ${tab === k ? 'on' : ''}" href="#/repertorios?ver=${k}">${l}</a>`).join('')}</div>
+      ${filtered.length ? `<div class="cards">${filtered.map(setlistCard).join('')}</div>` : '<div class="empty-state">No hay repertorios en esta vista.</div>'}`;
+    $('#newSunday').onclick = () => createSetlistForDay(C.nextSunday(new Date()), true);
+    $('#newSet').onclick = () => newSetlistModal();
+  };
+  function newSetlistModal() {
+    modal(`<h2>Nuevo repertorio</h2><div class="grid2">
+      <label class="field" style="grid-column:1/-1">Nombre<input type="text" id="nName" placeholder="Misa dominical, Ensayo coro…"></label>
+      <label class="field">Tipo<select id="nType"><option value="misa">Lista para una misa</option><option value="coro">Repertorio de coro</option><option value="temporada">Repertorio de un tiempo litúrgico</option></select></label>
+      <label class="field">Fecha de la celebración<input type="date" id="nDate" value="${todayKey()}"></label>
+      <label class="field" style="grid-column:1/-1">Tiempo litúrgico (para repertorios de temporada)<select id="nSeason"><option value="">—</option>${TIEMPOS.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></label>
+      <label class="field" style="grid-column:1/-1"><span><input type="checkbox" id="nSuggest" checked> Rellenar con cantos sugeridos según el calendario / tiempo</span></label>
+      </div><div class="row" style="margin-top:14px"><span class="spacer"></span><button class="btn" data-close>Cancelar</button><button class="btn primary" id="nOk">Crear</button></div>`, (box, close) => {
+      $('#nDate', box).onchange = (e) => { if (!$('#nName', box).value && e.target.value) $('#nName', box).value = getDay(e.target.value).celebration; };
+      $('#nOk', box).onclick = async () => {
+        const date = $('#nDate', box).value; const type = $('#nType', box).value; const season = $('#nSeason', box).value;
+        const day = date ? getDay(date) : null;
+        const sl = { id: DB.uid(), name: $('#nName', box).value.trim() || (season ? 'Repertorio de ' + TIEMPO[season].name : day ? day.celebration : 'Repertorio'), date, celebration: type === 'misa' && day ? day.celebration : '', season: season || (day ? day.season : ''), type, notes: '', items: [], createdAt: Date.now() };
+        if ($('#nSuggest', box).checked) {
+          if (type === 'temporada' && season) {
+            MOMENTOS.forEach((m) => S.songs.filter((s) => (s.tiempos || []).includes(season) && (s.momentos || []).includes(m.id)).forEach((s) => { if (!sl.items.some((i) => i.songId === s.id)) sl.items.push({ songId: s.id, momento: m.id, transpose: 0 }); }));
+          } else if (day) suggestInto(sl, day);
+        }
+        await saveSetlist(sl); close(); location.hash = '#/repertorio/' + sl.id;
+      };
+      $('#nName', box).focus();
+    });
+  }
+  routes.repertorio = (parts) => {
+    const sl = S.setlists.find((x) => x.id === parts[0]);
+    if (!sl) { view().innerHTML = '<div class="empty-state">Repertorio no encontrado. <a href="#/repertorios">Volver</a></div>'; return; }
+    const day = sl.date ? getDay(sl.date) : null;
+    if (!isEditor()) return setlistReadOnly(sl, day);
+    view().innerHTML = `<a class="muted small" href="#/repertorios">← Repertorios</a>
+      <div class="row" style="margin-top:6px"><input type="text" id="slName" value="${esc(sl.name)}" style="font-family:var(--font-title);font-size:1.5rem;flex:1;min-width:240px;background:transparent;border-color:transparent"></div>
+      <div class="row" style="margin:6px 0 14px">
+        <label class="field">Fecha<input type="date" id="slDate" value="${esc(sl.date || '')}"></label>
+        <label class="field">Tipo<select id="slType">${[['misa', 'Misa'], ['coro', 'Coro'], ['temporada', 'Tiempo litúrgico']].map(([v, l]) => `<option value="${v}" ${sl.type === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <span class="spacer"></span>
+        ${sl.items.length ? `<a class="btn primary" href="#/cancion/${sl.items[0].songId}?rep=${sl.id}&i=0">▶ Iniciar</a>` : ''}
+        <button class="btn" id="slPrint">Exportar PDF</button><button class="btn" id="slSuggest">Sugerir cantos</button><button class="btn danger" id="slDel">Eliminar</button>
+      </div>
+      ${day ? `<div class="card" style="border-left:5px solid ${COLOR_VAR[day.color]};margin-bottom:14px;padding:12px 16px"><b>${esc(day.celebration)}</b> <span class="muted small">· ${esc(day.seasonName)} · ${esc(day.rankLabel)} · Ciclo ${day.cycle} · Color ${COLOR_NAME[day.color].toLowerCase()}</span>
+        · <a class="small" href="${esc(C.readingsUrl(S.settings.readingsTemplate, sl.date))}" target="_blank" rel="noopener">Lecturas ↗</a></div>` : ''}
+      <div id="items"></div>
+      <div class="card" style="margin-top:14px"><h3>Agregar canto</h3><input type="search" id="addQ" placeholder="Buscar canción para agregar…" style="width:100%"><div class="add-results song-list" id="addRes"></div></div>
+      <label class="field" style="margin-top:14px">Notas del repertorio<textarea id="slNotes" rows="3" placeholder="Indicaciones para el coro, solistas, ensayo…">${esc(sl.notes || '')}</textarea></label>`;
+    const itemsEl = $('#items');
+    let dragFrom = -1;
+    const drawItems = () => {
+      itemsEl.innerHTML = sl.items.length ? sl.items.map((it, i) => {
+        const s = S.byId.get(it.songId);
+        const k = s ? M.parseKey(s.key) : null;
+        const tk = k ? M.keyName(M.transposeKey(k, it.transpose || 0), S.settings.notation) : '';
+        return `<div class="set-item" draggable="true" data-i="${i}">
+          <span class="handle" title="Arrastrar para reordenar">⠿</span><span class="num">${i + 1}</span>
+          <div class="body"><a href="#/cancion/${it.songId}?rep=${sl.id}&i=${i}"><b>${esc(s ? s.title : '(canción eliminada)')}</b></a><div class="muted small">${esc(s ? s.author : '')}</div></div>
+          <select data-mom="${i}"><option value="">Momento…</option>${MOMENTOS.map((m) => `<option value="${m.id}" ${it.momento === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
+          <button class="icon-btn small" data-t="${i}" data-d="-1" title="Bajar semitono">−</button><span class="keybox" style="min-width:44px">${esc(tk) || (it.transpose || 0)}</span><button class="icon-btn small" data-t="${i}" data-d="1" title="Subir semitono">+</button>
+          <button class="icon-btn small" data-up="${i}" title="Subir">↑</button><button class="icon-btn small" data-down="${i}" title="Bajar">↓</button>
+          <button class="icon-btn small" data-rm="${i}" title="Quitar">✕</button></div>`;
+      }).join('') : '<div class="empty-state">Este repertorio está vacío. Agregue cantos abajo o use «Sugerir cantos».</div>';
+      $$('.set-item', itemsEl).forEach((row) => {
+        row.ondragstart = (e) => { dragFrom = Number(row.dataset.i); row.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', row.dataset.i); };
+        row.ondragend = () => row.classList.remove('dragging');
+        row.ondragover = (e) => { e.preventDefault(); row.classList.add('over'); };
+        row.ondragleave = () => row.classList.remove('over');
+        row.ondrop = (e) => { e.preventDefault(); row.classList.remove('over'); const to = Number(row.dataset.i); if (dragFrom < 0 || dragFrom === to) return; const [m] = sl.items.splice(dragFrom, 1); sl.items.splice(to, 0, m); dragFrom = -1; persist(); };
+      });
+    };
+    const persist = async () => { await saveSetlist(sl); drawItems(); };
+    itemsEl.onclick = (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.t) { const it = sl.items[Number(b.dataset.t)]; it.transpose = (((it.transpose || 0) + Number(b.dataset.d)) % 12 + 18) % 12 - 6; persist(); }
+      if (b.dataset.up) { const i = Number(b.dataset.up); if (i > 0) { [sl.items[i - 1], sl.items[i]] = [sl.items[i], sl.items[i - 1]]; persist(); } }
+      if (b.dataset.down) { const i = Number(b.dataset.down); if (i < sl.items.length - 1) { [sl.items[i + 1], sl.items[i]] = [sl.items[i], sl.items[i + 1]]; persist(); } }
+      if (b.dataset.rm) { sl.items.splice(Number(b.dataset.rm), 1); persist(); }
+    };
+    itemsEl.onchange = (e) => { if (e.target.dataset.mom) { sl.items[Number(e.target.dataset.mom)].momento = e.target.value; persist(); } };
+    drawItems();
+    $('#slName').onchange = (e) => { sl.name = e.target.value.trim() || sl.name; persist(); };
+    $('#slDate').onchange = (e) => { sl.date = e.target.value; if (sl.type === 'misa' && sl.date) sl.celebration = getDay(sl.date).celebration; saveSetlist(sl).then(() => route()); };
+    $('#slType').onchange = (e) => { sl.type = e.target.value; persist(); };
+    $('#slNotes').onchange = (e) => { sl.notes = e.target.value; persist(); };
+    $('#addQ').oninput = (e) => {
+      const q = e.target.value; const res = q.trim() ? search(q).slice(0, 30) : [];
+      $('#addRes').innerHTML = res.map((s) => `<button class="song-item" data-add="${s.id}" style="text-align:left;cursor:pointer"><div class="body"><div class="t">${esc(s.title)}</div><div class="meta">${esc((s.momentos || []).map((m) => MOMENTO[m] ? MOMENTO[m].name : m).join(', '))}</div></div><span class="key">＋</span></button>`).join('');
+    };
+    $('#addRes').onclick = (e) => {
+      const b = e.target.closest('[data-add]'); if (!b) return;
+      const s = S.byId.get(b.dataset.add);
+      sl.items.push({ songId: s.id, momento: (s.momentos || [])[0] || '', transpose: (s.prefs && s.prefs.transpose) || 0 }); persist(); toast('Agregada: ' + s.title);
+    };
+    $('#slSuggest').onclick = () => {
+      if (sl.type === 'temporada' && sl.season) { MOMENTOS.forEach((m) => S.songs.filter((s) => (s.tiempos || []).includes(sl.season) && (s.momentos || []).includes(m.id)).forEach((s) => { if (!sl.items.some((i) => i.songId === s.id)) sl.items.push({ songId: s.id, momento: m.id, transpose: 0 }); })); persist(); return; }
+      if (!day) return toast('Asigne una fecha para sugerir cantos según el calendario');
+      const n = suggestInto(sl, day);
+      sl.items.sort((a, b) => (MASS_ORDER.indexOf(a.momento) + 1 || 99) - (MASS_ORDER.indexOf(b.momento) + 1 || 99));
+      persist(); toast(n ? `${n} canto(s) sugerido(s) agregados` : 'No hay más sugerencias para los momentos vacíos');
+    };
+    $('#slPrint').onclick = () => modal(`<h2>Exportar repertorio a PDF</h2><p class="muted small">Se abrirá una vista de impresión. En el diálogo del navegador elija «Guardar como PDF».</p>
+      <div style="display:flex;flex-direction:column;gap:8px"><a class="btn" href="#/imprimir/repertorio/${sl.id}?modo=acordes" data-close>Letras con acordes (para músicos)</a>
+      <a class="btn" href="#/imprimir/repertorio/${sl.id}?modo=letra" data-close>Solo letras (para coro y asamblea)</a>
+      <a class="btn" href="#/imprimir/repertorio/${sl.id}?modo=indice" data-close>Solo índice (orden de la celebración)</a><button class="btn" data-close>Cancelar</button></div>`);
+    $('#slDel').onclick = async () => { if (guardEditor() && confirm(`¿Eliminar el repertorio «${sl.name}»? Las canciones no se borran.`)) { await deleteSetlist(sl.id); toast('Repertorio eliminado'); location.hash = '#/repertorios'; } };
+  };
+
+  /** Vista del repertorio para el usuario de solo lectura (coro). */
+  function setlistReadOnly(sl, day) {
+    view().innerHTML = `<a class="muted small" href="#/repertorios">← Repertorios</a>
+      <h1 style="margin-top:8px">${esc(sl.name)}</h1>
+      <div class="row" style="margin:6px 0 14px"><span class="muted">${sl.date ? esc(fmtDate(sl.date)) : 'Sin fecha'}</span><span class="spacer"></span>
+        ${sl.items.length ? `<a class="btn primary" href="#/cancion/${sl.items[0].songId}?rep=${sl.id}&i=0">▶ Iniciar</a>` : ''}<button class="btn" id="slPrint">Exportar PDF</button></div>
+      ${day ? `<div class="card" style="border-left:5px solid ${COLOR_VAR[day.color]};margin-bottom:14px;padding:12px 16px"><b>${esc(day.celebration)}</b> <span class="muted small">· ${esc(day.seasonName)} · Ciclo ${day.cycle} · Color ${COLOR_NAME[day.color].toLowerCase()}</span>
+        · <a class="small" href="${esc(C.readingsUrl(S.settings.readingsTemplate, sl.date))}" target="_blank" rel="noopener">Lecturas ↗</a></div>` : ''}
+      ${sl.items.map((it, i) => {
+        const s = S.byId.get(it.songId); const k = s ? M.parseKey(s.key) : null;
+        return `<a class="set-item" style="text-decoration:none" href="#/cancion/${it.songId}?rep=${sl.id}&i=${i}"><span class="num">${i + 1}</span>
+          <div class="body"><b>${esc(s ? s.title : '(canción no disponible)')}</b><div class="muted small">${esc(it.momento && MOMENTO[it.momento] ? MOMENTO[it.momento].name : '')}</div></div>
+          <span class="keybox">${esc(k ? M.keyName(M.transposeKey(k, it.transpose || 0), S.settings.notation) : '')}</span></a>`;
+      }).join('') || '<div class="empty-state">Este repertorio aún no tiene cantos.</div>'}
+      ${sl.notes ? `<div class="card" style="margin-top:14px"><h3>Notas</h3><p style="white-space:pre-wrap;margin:0">${esc(sl.notes)}</p></div>` : ''}`;
+    $('#slPrint').onclick = () => modal(`<h2>Exportar repertorio a PDF</h2><p class="muted small">En el diálogo del navegador elija «Guardar como PDF».</p>
+      <div style="display:flex;flex-direction:column;gap:8px"><a class="btn" href="#/imprimir/repertorio/${sl.id}?modo=acordes" data-close>Letras con acordes</a>
+      <a class="btn" href="#/imprimir/repertorio/${sl.id}?modo=letra" data-close>Solo letras</a>
+      <a class="btn" href="#/imprimir/repertorio/${sl.id}?modo=indice" data-close>Solo índice</a><button class="btn" data-close>Cancelar</button></div>`);
+  }
+
+  /* ---------- Documentos ---------- */
+  const fmtSize = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round((n || 0) / 1024)) + ' KB');
+  routes.documentos = () => {
+    const cur = getDay(todayKey()).season;
+    const docs = [...S.docs].sort((a, b) => a.title.localeCompare(b.title, 'es'));
+    const groups = TIEMPOS.map((t) => ({ t, items: docs.filter((d) => (d.tiempos || []).includes(t.id)) })).filter((g) => g.items.length);
+    const general = docs.filter((d) => !(d.tiempos || []).length);
+    if (general.length) groups.push({ t: { id: 'general', name: 'Todo el año', color: 'blanco' }, items: general });
+    const item = (d) => `<a class="song-item doc-item" href="#/documento/${d.id}"><span class="doc-ico">W</span><div class="body"><div class="t">${esc(d.title)}</div><div class="meta">${esc(d.fileName || '')}${d.size ? ' · ' + fmtSize(d.size) : ''} · ${esc(fmtTs(d.updatedAt))}</div></div></a>`;
+    view().innerHTML = `<div class="row"><h1 style="margin:0">Documentos</h1><span class="spacer"></span><button class="btn primary editor-only" id="docNew">＋ Subir documento de Word</button></div>
+      <p class="muted">Documentos de Word ordenados por tiempo litúrgico.</p>
+      ${docs.length ? `<input type="search" id="docQ" placeholder="Buscar documento…" style="width:100%;margin-bottom:10px">
+      <div class="chips" style="margin-bottom:6px">${groups.map((g) => `<button class="chip" data-jump="${g.t.id}"><span class="dot" style="background:${COLOR_VAR[g.t.color]}"></span> ${esc(g.t.name)} (${g.items.length})</button>`).join('')}</div>` : ''}
+      ${groups.map((g) => `<section class="doc-group" id="doc-${g.t.id}"><h2><span class="dot" style="background:${COLOR_VAR[g.t.color]}"></span>${esc(g.t.name)}${g.t.id === cur ? ' <span class="badge">Tiempo actual</span>' : ''}</h2><div class="song-list">${g.items.map(item).join('')}</div></section>`).join('')
+        || `<div class="empty-state">${isEditor() ? 'Aún no hay documentos. Pulse «Subir documento de Word».' : 'Aún no hay documentos publicados.'}</div>`}`;
+    if ($('#docNew')) $('#docNew').onclick = () => docModal(null);
+    $$('[data-jump]').forEach((b) => { b.onclick = () => { const s = $('#doc-' + b.dataset.jump); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
+    if ($('#docQ')) $('#docQ').oninput = (e) => {
+      const t = M.normalize(e.target.value);
+      $$('.doc-item').forEach((a) => { a.hidden = !!t && !M.normalize(a.textContent).includes(t); });
+      $$('.doc-group').forEach((g) => { g.hidden = !$$('.doc-item', g).some((a) => !a.hidden); });
+    };
+  };
+
+  function docModal(orig) {
+    if (!guardEditor()) return;
+    const isNew = !orig;
+    const d = orig ? { ...orig, tiempos: [...(orig.tiempos || [])] } : { id: DB.uid(), title: '', tiempos: [], notes: '', fileName: '' };
+    modal(`<h2>${isNew ? 'Subir documento de Word' : 'Editar documento'}</h2>
+      <label class="field">${isNew ? 'Archivo de Word (.docx) *' : 'Reemplazar el archivo (opcional)'}<input type="file" id="dFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
+      ${isNew ? '' : `<p class="small muted" style="margin:4px 0 0">Archivo actual: ${esc(d.fileName)}</p>`}
+      <p class="small" id="dMsg" style="min-height:1.2em"></p>
+      <label class="field">Título *<input type="text" id="dTitle" value="${esc(d.title)}"></label>
+      <fieldset style="margin-top:10px"><legend>Tiempo litúrgico (puede marcar varios; sin marcar = todo el año)</legend><div class="checks">${TIEMPOS.map((t) => `<label><input type="checkbox" name="dT" value="${t.id}" ${d.tiempos.includes(t.id) ? 'checked' : ''}> ${esc(t.name)}</label>`).join('')}</div></fieldset>
+      <label class="field" style="margin-top:10px">Notas (opcional)<textarea id="dNotes" rows="2">${esc(d.notes || '')}</textarea></label>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="dSave">Guardar</button></div>`, (box, close) => {
+      let buf = null;
+      const msg = (t, ok) => { const m = $('#dMsg', box); m.textContent = t; m.style.color = ok ? 'var(--c-verde)' : 'var(--c-rojo)'; };
+      $('#dFile', box).onchange = async (e) => {
+        buf = null; msg('');
+        const file = e.target.files[0]; if (!file) return;
+        if (/\.doc$/i.test(file.name)) return msg('Es un archivo .doc antiguo. Ábralo en Word y use Archivo → Guardar como → «Documento de Word (.docx)».');
+        if (!/\.docx$/i.test(file.name)) return msg('Elija un documento de Word terminado en .docx');
+        if (file.size > 15 * 1048576) return msg('El archivo es muy grande (máximo 15 MB).');
+        const b = await file.arrayBuffer();
+        try { await Docx.toHtml(b); } catch (err) { return msg(err.message); }
+        buf = b; d.fileName = file.name;
+        if (!$('#dTitle', box).value.trim()) $('#dTitle', box).value = file.name.replace(/\.docx$/i, '');
+        msg('✓ Documento leído correctamente (' + fmtSize(b.byteLength) + ')', true);
+      };
+      $('#dSave', box).onclick = async () => {
+        const title = $('#dTitle', box).value.trim();
+        if (isNew && !buf) return msg('Elija el archivo de Word.');
+        if (!title) return msg('Escriba un título.');
+        d.title = title; d.tiempos = $$('input[name=dT]:checked', box).map((i) => i.value); d.notes = $('#dNotes', box).value.trim();
+        await saveDoc(d, buf); close();
+        toast(isNew ? 'Documento subido' : 'Documento guardado');
+        if (location.hash === '#/documento/' + d.id) route(); else location.hash = '#/documento/' + d.id;
+      };
+    });
+  }
+
+  routes.documento = (parts) => {
+    const d = S.docs.find((x) => x.id === parts[0]);
+    if (!d) { view().innerHTML = '<div class="empty-state">Documento no encontrado. <a href="#/documentos">Volver a Documentos</a></div>'; return; }
+    const z = S.settings.docZoom || 1;
+    view().innerHTML = `<a class="muted small" href="#/documentos">← Documentos</a>
+      <h1 style="margin:6px 0">${esc(d.title)}</h1>
+      <div class="row" style="margin-bottom:10px">${(d.tiempos || []).filter((t) => TIEMPO[t]).map((t) => `<span class="pill"><span class="dot" style="background:${COLOR_VAR[TIEMPO[t].color]}"></span>${esc(TIEMPO[t].name)}</span>`).join('') || '<span class="pill">Todo el año</span>'}
+        <span class="spacer"></span>
+        <button class="icon-btn" id="zOut" title="Letra más pequeña">A−</button><button class="icon-btn" id="zIn" title="Letra más grande">A+</button>
+        <button class="btn" id="dFs">⛶ Pantalla completa</button><button class="btn" id="dDl">⬇ Descargar</button>
+        <button class="btn editor-only" id="dEdit">Editar</button><button class="btn danger editor-only" id="dDel">Eliminar</button></div>
+      ${d.notes ? `<p class="muted" style="white-space:pre-wrap">${esc(d.notes)}</p>` : ''}
+      <div class="docx-stage" id="dStage"><div class="docx-paper" id="dPaper" style="font-size:${z}em"><p style="color:#777">Abriendo documento…</p></div></div>`;
+    let buf = null;
+    getDocFile(d).then(async (b) => {
+      buf = b;
+      const { html, hasImages } = await Docx.toHtml(b);
+      const p = $('#dPaper'); if (!p) return;
+      p.innerHTML = (hasImages ? '<p class="doc-note">Este documento tiene imágenes; para verlas use «Descargar».</p>' : '') + (html || '<p style="color:#777">(Documento vacío)</p>');
+    }).catch((e) => { const p = $('#dPaper'); if (p) p.innerHTML = `<p class="doc-note">${esc(e.message)}</p>`; });
+    const zoom = (k) => { S.settings.docZoom = Math.min(2.4, Math.max(0.7, Math.round(((S.settings.docZoom || 1) + k) * 10) / 10)); saveSettings(); $('#dPaper').style.fontSize = S.settings.docZoom + 'em'; };
+    $('#zIn').onclick = () => zoom(0.1); $('#zOut').onclick = () => zoom(-0.1);
+    const stage = $('#dStage');
+    $('#dFs').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else if (stage.requestFullscreen) stage.requestFullscreen().catch(() => toast('Pantalla completa no disponible')); else toast('Pantalla completa no disponible en este navegador'); };
+    S.cleanup.push(() => { if (document.fullscreenElement) document.exitFullscreen(); });
+    $('#dDl').onclick = async () => {
+      try { download(d.fileName || d.title + '.docx', buf || await getDocFile(d), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'); } catch (e) { toast(e.message); }
+    };
+    $('#dEdit').onclick = () => docModal(d);
+    $('#dDel').onclick = async () => { if (confirm(`¿Eliminar el documento «${d.title}»? Se quitará también de los celulares del coro.`)) { await deleteDoc(d.id); toast('Documento eliminado'); location.hash = '#/documentos'; } };
+  };
+
+  /* ---------- Impresión / PDF ---------- */
+  routes.imprimir = (parts, params) => {
+    const mode = params.modo || 'acordes';
+    let title = '', subtitle = '', items = [];
+    if (parts[0] === 'repertorio') {
+      const sl = S.setlists.find((x) => x.id === parts[1]); if (!sl) return;
+      title = sl.name; subtitle = [sl.date ? fmtDate(sl.date) : '', sl.celebration && sl.celebration !== sl.name ? sl.celebration : ''].filter(Boolean).join(' · ');
+      items = sl.items.map((i) => ({ s: S.byId.get(i.songId), t: i.transpose || 0, m: i.momento })).filter((x) => x.s);
+    } else {
+      const s = S.byId.get(parts[1]); if (!s) return;
+      items = [{ s, t: Number(params.t) || 0 }];
+    }
+    const songHTML = (x, idx) => {
+      const flats = keyFlatsFor(x.s, x.t);
+      const k = M.parseKey(x.s.key);
+      return `<div class="ps ${idx > 0 && mode === 'acordes' ? 'break' : ''}"><h2>${idx >= 0 && items.length > 1 ? idx + 1 + '. ' : ''}${esc(x.s.title)}</h2>
+        <div class="small" style="color:#555">${[x.m && MOMENTO[x.m] ? MOMENTO[x.m].name : '', mode === 'acordes' && k ? 'Tono: ' + M.keyName(M.transposeKey(k, x.t), S.settings.notation) : '', x.s.author, x.s.composer && x.s.composer !== x.s.author ? 'Música: ' + x.s.composer : ''].filter(Boolean).map(esc).join(' · ')}</div>
+        <div class="song-body ${mode === 'letra' ? 'lyrics-mode' : ''}">${renderLyrics(x.s.lyrics, { mode: mode === 'acordes' ? 'chords' : 'lyrics', semis: x.t, capo: 0, flats, notation: S.settings.notation })}</div></div>`;
+    };
+    view().innerHTML = `<div class="row no-print" style="margin-bottom:14px"><button class="btn" onclick="history.back()">← Volver</button><span class="spacer"></span><span class="muted small">En el diálogo elija «Guardar como PDF»</span><button class="btn primary" id="doPrint">Imprimir / Guardar PDF</button></div>
+      <div class="print-doc">${title ? `<h1>${esc(title)}</h1><div style="color:#555;margin-bottom:16px">${esc(subtitle)}</div>` : ''}
+      ${mode === 'indice' ? `<table class="tbl">${items.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.m && MOMENTO[x.m] ? MOMENTO[x.m].name : '')}</td><td><b>${esc(x.s.title)}</b></td><td>${esc((() => { const k = M.parseKey(x.s.key); return k ? M.keyName(M.transposeKey(k, x.t), S.settings.notation) : ''; })())}</td></tr>`).join('')}</table>` : items.map((x, i) => songHTML(x, items.length > 1 ? i : -1)).join('')}
+      <p style="color:#888;font-size:8pt;margin-top:24px">Cantoral Litúrgico · ${esc(new Date().toLocaleDateString('es-EC'))}</p></div>`;
+    $('#doPrint').onclick = () => window.print();
+  };
+
+  /* ---------- Calendario ---------- */
+  routes.calendario = (parts) => {
+    const now = new Date();
+    if (parts[0] && /^\d{4}-\d{2}-\d{2}$/.test(parts[0])) { const [y, m] = parts[0].split('-').map(Number); S.cal = { y, m, sel: parts[0] }; }
+    if (!S.cal) S.cal = { y: now.getFullYear(), m: now.getMonth() + 1, sel: todayKey() };
+    drawCalendar();
+  };
+  function drawCalendar() {
+    const { y, m, sel } = S.cal;
+    const first = new Date(y, m - 1, 1); const startDow = first.getDay(); const daysIn = new Date(y, m, 0).getDate();
+    const tk = todayKey();
+    let cells = '';
+    ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'].forEach((d) => { cells += `<div class="dow">${d}</div>`; });
+    for (let i = 0; i < startDow; i++) cells += '<div></div>';
+    for (let d = 1; d <= daysIn; d++) {
+      const k = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const day = getDay(k);
+      const big = /Solemnidad|Fiesta|Triduo|Celebración principal/.test(day.rankLabel);
+      cells += `<button class="cal-cell ${day.isSunday ? 'sun' : ''} ${big ? 'big' : ''} ${k === tk ? 'today' : ''} ${k === sel ? 'sel' : ''}" data-k="${k}" title="${esc(day.celebration)}">
+        <span class="num">${d}</span><div class="nm">${esc(day.kind === 'temporal' && !day.isSunday && !big ? (day.optional[0] ? day.optional[0].name : '') : day.celebration)}</div><span class="bar" style="background:${COLOR_VAR[day.color]}"></span></button>`;
+    }
+    const d0 = getDay(`${y}-${String(m).padStart(2, '0')}-01`);
+    view().innerHTML = `<div class="cal-head"><h1 style="margin:0;text-transform:capitalize">${MONTHS[m - 1]} ${y}</h1><span class="spacer"></span>
+      <button class="icon-btn" id="cPrevY" title="Año anterior">«</button><button class="icon-btn" id="cPrev" title="Mes anterior">‹</button>
+      <button class="btn" id="cToday">Hoy</button><button class="icon-btn" id="cNext" title="Mes siguiente">›</button><button class="icon-btn" id="cNextY" title="Año siguiente">»</button>
+      <input type="date" id="cGo" value="${sel}" title="Ir a una fecha"></div>
+      <p class="muted small" style="margin-top:0">Año litúrgico ${d0.litYear - 1}–${d0.litYear} · Ciclo dominical ${d0.cycle} · Año ferial ${d0.ferialYear}</p>
+      <div class="cal-layout"><div class="cal-grid">${cells}</div><div id="dayPanel"></div></div>`;
+    const go = (y2, m2, s2) => { if (m2 < 1) { y2--; m2 = 12; } if (m2 > 12) { y2++; m2 = 1; } S.cal = { y: y2, m: m2, sel: s2 || S.cal.sel }; drawCalendar(); };
+    $('#cPrev').onclick = () => go(y, m - 1); $('#cNext').onclick = () => go(y, m + 1);
+    $('#cPrevY').onclick = () => go(y - 1, m); $('#cNextY').onclick = () => go(y + 1, m);
+    $('#cToday').onclick = () => { const n = new Date(); go(n.getFullYear(), n.getMonth() + 1, todayKey()); };
+    $('#cGo').onchange = (e) => { if (e.target.value) { const [yy, mm] = e.target.value.split('-').map(Number); go(yy, mm, e.target.value); } };
+    $('.cal-grid').onclick = (e) => { const c = e.target.closest('[data-k]'); if (c) { S.cal.sel = c.dataset.k; $$('.cal-cell').forEach((x) => x.classList.toggle('sel', x === c)); drawDayPanel(c.dataset.k); } };
+    drawDayPanel(sel);
+  }
+  function drawDayPanel(k) {
+    const day = getDay(k);
+    const sets = S.setlists.filter((x) => x.date === k);
+    $('#dayPanel').innerHTML = `<div class="card" style="border-top:6px solid ${COLOR_VAR[day.color]}">
+      <div class="muted small" style="text-transform:capitalize">${esc(fmtDate(k))}</div>
+      <h2 style="margin:6px 0">${esc(day.celebration)}</h2>
+      <div class="row" style="margin-bottom:10px"><span class="pill"><span class="dot" style="background:${COLOR_VAR[day.color]}"></span>${COLOR_NAME[day.color]}</span><span class="pill">${esc(day.rankLabel)}</span><span class="pill">${esc(day.seasonName)}${day.week ? ' · semana ' + day.week : ''}</span></div>
+      ${day.kind === 'santoral' ? `<p class="small muted" style="margin:4px 0">Día del tiempo: ${esc(day.temporalName)}</p>` : ''}
+      ${day.optional.map((c) => `<p class="small" style="margin:4px 0">Memoria libre: ${esc(c.name)}</p>`).join('')}
+      ${day.commemorations.map((c) => `<p class="small" style="margin:4px 0">Conmemoración posible: ${esc(c.name)}</p>`).join('')}
+      ${day.note ? `<p class="warn">${esc(day.note)}</p>` : ''}
+      <div class="info-grid" style="margin:10px 0"><div><b>Ciclo dominical</b>${day.cycle}</div><div><b>Año ferial</b>${day.ferialYear}</div></div>
+      <div class="row"><a class="btn" href="${esc(C.readingsUrl(S.settings.readingsTemplate, k))}" target="_blank" rel="noopener">Lecturas del día ↗</a>
+      ${sets.length ? sets.map((x) => `<a class="btn" href="#/repertorio/${x.id}">Repertorio: ${esc(x.name)}</a>`).join('') : `<button class="btn primary editor-only" id="mkSet">Crear repertorio</button>`}</div>
+      <p class="muted small">Las lecturas se consultan en la fuente configurada en Ajustes. Si su diócesis celebra un propio, verifique con el Ordo local.</p>
+      <h3 style="margin-top:16px">Cantos recomendados</h3>${recommendHTML(day, 3)}</div>`;
+    const mk = $('#mkSet'); if (mk) mk.onclick = () => createSetlistForDay(k, true);
+  }
+
+  /* ---------- Ajustes y respaldo ---------- */
+  routes.ajustes = () => {
+    const st = S.settings;
+    const opt = (v, l, cur) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(l)}</option>`;
+    const editor = isEditor(); const gh = Cloud.kind() === 'github';
+    view().innerHTML = `<h1>Ajustes</h1>
+      <div class="grid2" style="margin-bottom:14px">
+        <div class="card"><h3>Usuario y sincronización</h3>
+          <p>Sesión: <b>${esc(S.user)}</b> · ${editor ? 'puede agregar y editar cantos' : 'solo lectura'}</p>
+          <p class="small" id="syncState2"></p>
+          ${!Cloud.enabled() ? '<p class="warn">La sincronización no está configurada: los datos quedan solo en este dispositivo. Siga la guía <b>GUIA-CONFIGURACION.md</b> para que los cambios de Erwin lleguen a todos.</p>' : ''}
+          ${editor && Cloud.enabled() ? `<label class="field">${gh ? 'Token de GitHub' : 'Clave de edición'} (solo en los dispositivos de Erwin)<input type="password" id="sKey" value="${esc(Sync.editKey)}" autocomplete="off" placeholder="${gh ? 'github_pat_…' : 'La misma que puso en Supabase'}"></label>
+            <div class="row" style="margin-top:8px"><button class="btn" id="sKeyOk">Guardar y comprobar</button><button class="btn primary" id="sPub">Publicar toda mi biblioteca</button></div>
+            <p class="small muted">${gh ? 'El token' : 'La clave'} se escribe una sola vez en cada dispositivo de Erwin. Sin ${gh ? 'él' : 'ella'}, nadie puede cambiar los cantos de los demás aunque escriba «${EDITOR}» al entrar.${gh ? ' Los cambios llegan a los celulares del coro en 1 a 5 minutos.' : ''}</p>` : ''}
+          <div class="row" style="margin-top:10px">${Cloud.enabled() ? '<button class="btn" id="sPull">Buscar cambios ahora</button>' : ''}<button class="btn" id="sLogout">Cerrar sesión</button></div>
+        </div>
+        <div class="card"><h3>Instalar la aplicación</h3>
+          <p class="small">Instálela para abrirla como una app, con su propio ícono y sin conexión.</p>
+          <button class="btn primary" id="sInstall" ${S.installEvt ? '' : 'hidden'}>⬇ Instalar Cantoral</button>
+          <ul class="small" style="padding-left:18px;margin-bottom:0">
+            <li><b>PC (Chrome o Edge):</b> botón «Instalar» de arriba, o el ícono ⊕ al final de la barra de direcciones.</li>
+            <li><b>Android (Chrome):</b> menú ⋮ → «Instalar aplicación» o «Agregar a pantalla principal».</li>
+            <li><b>iPhone (Safari):</b> botón Compartir □↑ → «Agregar a inicio».</li>
+          </ul>
+          ${/^https:|^http:\/\/localhost/.test(location.href) ? '' : '<p class="warn">Para instalarla en el celular, la app debe estar publicada en una dirección https:// (vea la guía, paso 3).</p>'}
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>Apariencia</h3>
+          <label class="field">Tema<select id="sTheme">${opt('dark', 'Oscuro', st.theme)}${opt('light', 'Claro', st.theme)}</select></label><br>
+          <label class="field">Notación de acordes<select id="sNot">${opt('american', 'Americana (C D E F G A B)', st.notation)}${opt('latin', 'Latina (Do Re Mi Fa Sol La Si)', st.notation)}</select></label><br>
+        </div>
+        <div class="card"><h3>Calendario litúrgico</h3>
+          <p class="small muted">Por defecto se aplican las prácticas habituales en Ecuador. Verifique con el Ordo de la Conferencia Episcopal Ecuatoriana y ajuste si es necesario.</p>
+          <label class="small"><input type="checkbox" id="sEpi" ${st.epiphanySunday ? 'checked' : ''}> Epifanía trasladada al domingo (2-8 de enero)</label><br>
+          <label class="small"><input type="checkbox" id="sAsc" ${st.ascensionSunday ? 'checked' : ''}> Ascensión trasladada al VII domingo de Pascua</label><br>
+          <label class="small"><input type="checkbox" id="sCor" ${st.corpusSunday ? 'checked' : ''}> Corpus Christi trasladado al domingo</label><br>
+          <label class="small"><input type="checkbox" id="sEcu" ${st.ecuador ? 'checked' : ''}> Incluir celebraciones propias de Ecuador</label><br><br>
+          <label class="field">Fuente de lecturas (plantilla de URL)<input type="url" id="sRead" value="${esc(st.readingsTemplate)}"></label>
+          <p class="small muted">Variables: {yyyy} año, {mm} mes, {dd} día, {yy} año corto. Ejemplo predeterminado: Vatican News en español.</p>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>Celebraciones locales (diócesis, parroquia, patronales)</h3>
+        <p class="small muted">Agregue fiestas patronales o del propio diocesano. Reemplazan a las memorias o fiestas del calendario general en esa fecha y siguen las reglas de precedencia.</p>
+        <table class="tbl"><thead><tr><th>Fecha</th><th>Celebración</th><th>Rango</th><th>Color</th><th></th></tr></thead><tbody>
+        ${C.ECUADOR.map((c) => `<tr><td>${c.d}/${c.m}</td><td>${esc(c.name)} <span class="muted small">(propio de Ecuador)</span></td><td>${esc(c.r)}</td><td>${COLOR_NAME[c.color]}</td><td></td></tr>`).join('')}
+        ${S.celebrations.map((c, i) => `<tr><td>${c.d}/${c.m}</td><td>${esc(c.name)}</td><td>${esc(c.r)}</td><td>${COLOR_NAME[c.color] || c.color}</td><td><button class="btn small danger editor-only" data-delc="${i}">Quitar</button></td></tr>`).join('')}
+        </tbody></table>
+        <div class="row editor-only" style="margin-top:10px"><input type="number" id="cD" min="1" max="31" placeholder="Día" style="width:70px"><input type="number" id="cM" min="1" max="12" placeholder="Mes" style="width:70px">
+          <input type="text" id="cN" placeholder="Nombre de la celebración" style="flex:1;min-width:200px">
+          <select id="cR">${opt('S', 'Solemnidad', 'F')}${opt('F', 'Fiesta', 'F')}${opt('M', 'Memoria obligatoria', 'F')}${opt('m', 'Memoria libre', 'F')}</select>
+          <select id="cC">${Object.entries(COLOR_NAME).map(([k, v]) => opt(k, v, 'blanco')).join('')}</select>
+          <select id="cT">${opt('santo', 'Santo', 'santo')}${opt('mariana', 'Mariana', '')}${opt('senor', 'Del Señor', '')}</select>
+          <button class="btn primary" id="cAdd">Agregar</button></div>
+      </div>
+      <div class="card editor-only" style="margin-top:14px"><h3>Respaldo y datos</h3>
+        <p class="small">Los datos se guardan en este dispositivo (IndexedDB del navegador) y persisten al cerrar la app. Exporte respaldos periódicamente para no perderlos y para pasarlos a otro equipo.</p>
+        <div class="row"><button class="btn primary" id="bExp">Descargar respaldo completo (.json)</button>
+        <a class="btn" href="#/importar">Restaurar / importar respaldo</a>
+        <button class="btn" id="bSeed">Restaurar biblioteca inicial</button>
+        <button class="btn danger" id="bWipe">Borrar todos los datos…</button></div>
+        <p class="small muted" id="storageInfo"></p>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>Acerca del contenido</h3>
+        <p class="small">La biblioteca inicial está toda en español: textos del Ordinario de la Misa, aclamaciones y respuestas litúrgicas, cantos tradicionales de dominio público y traducciones propias de antífonas latinas antiguas. Los acordes son una armonización sugerida propia de la aplicación. Las fechas del calendario se calculan con las normas del año litúrgico; las lecturas se enlazan a una fuente externa y no se copian.</p></div>`;
+    const set = (k, v, re) => { st[k] = v; saveSettings(); if (re) applyTheme(); toast('Ajuste guardado'); };
+    $('#sTheme').onchange = (e) => set('theme', e.target.value, true);
+    $('#sNot').onchange = (e) => set('notation', e.target.value);
+    $('#sEpi').onchange = (e) => set('epiphanySunday', e.target.checked, true);
+    $('#sAsc').onchange = (e) => set('ascensionSunday', e.target.checked, true);
+    $('#sCor').onchange = (e) => set('corpusSunday', e.target.checked, true);
+    $('#sEcu').onchange = (e) => set('ecuador', e.target.checked, true);
+    $('#sRead').onchange = (e) => { if (!/^https?:\/\//.test(e.target.value)) return toast('La URL debe empezar por http(s)://'); set('readingsTemplate', e.target.value); };
+    $('#cAdd').onclick = async () => {
+      const d = Number($('#cD').value), m = Number($('#cM').value), name = $('#cN').value.trim();
+      if (!name || !(m >= 1 && m <= 12) || !(d >= 1 && d <= new Date(2024, m, 0).getDate())) return toast('Complete día, mes y nombre válidos');
+      S.celebrations.push({ m, d, name, r: $('#cR').value, color: $('#cC').value, type: $('#cT').value, region: 'local' });
+      await saveCelebrations(); applyTheme(); toast('Celebración agregada'); routes.ajustes();
+    };
+    view().onclick = async (e) => { const b = e.target.closest('[data-delc]'); if (!b) return; if (!guardEditor()) return; S.celebrations.splice(Number(b.dataset.delc), 1); await saveCelebrations(); applyTheme(); routes.ajustes(); };
+    S.cleanup.push(() => { view().onclick = null; });
+    $('#bExp').onclick = async () => {
+      const docs = [];
+      for (const d of S.docs) { let b64 = null; try { b64 = Cloud.b64(await getDocFile(d)); } catch (e) { /* sin archivo */ } docs.push({ ...d, b64 }); }
+      const data = { app: 'cantoral-liturgico', version: 1, exportedAt: new Date().toISOString(), songs: S.songs.map(clean), setlists: S.setlists, settings: S.settings, celebrations: S.celebrations, docs };
+      download(`cantoral-respaldo-${todayKey()}.json`, JSON.stringify(data, null, 1)); toast('Respaldo descargado');
+    };
+    $('#bSeed').onclick = async () => {
+      const existing = new Set(S.songs.map((s) => M.normalize(s.title)));
+      const missing = window.SEED_SONGS.filter((d) => !existing.has(M.normalize(d.title)));
+      for (const d of missing) await saveSong(newSong({ ...d, id: 'seed-' + fileName(d.title) }));
+      toast(missing.length ? `${missing.length} canto(s) restaurados` : 'La biblioteca inicial ya está completa');
+    };
+    $('#bWipe').onclick = async () => {
+      if (!confirm('Se borrarán TODAS las canciones, repertorios y ajustes de este dispositivo. Esta acción no se puede deshacer. ¿Descargó un respaldo?')) return;
+      if (!confirm('Confirme de nuevo: ¿borrar todo definitivamente?')) return;
+      await DB.clear('songs'); await DB.clear('setlists'); await DB.clear('kv'); location.hash = '#/inicio'; location.reload();
+    };
+    Sync.setStatus(Sync.status);
+    const ss2 = $('#syncState2'); const mirror = () => { const a = $('#syncState'); if (a && ss2) ss2.textContent = a.textContent; }; mirror();
+    const mi = setInterval(mirror, 1000); S.cleanup.push(() => clearInterval(mi));
+    $('#sLogout').onclick = logout;
+    if ($('#sPull')) $('#sPull').onclick = () => Sync.pull();
+    if ($('#sInstall')) $('#sInstall').onclick = installApp;
+    if ($('#sKeyOk')) $('#sKeyOk').onclick = async () => {
+      const k = $('#sKey').value.trim();
+      try {
+        const ok = await Cloud.checkKey(k);
+        if (!ok) return toast(gh ? 'Token no válido o sin permiso de escritura en el repositorio' : 'Clave incorrecta');
+        Sync.editKey = k; await DB.setKV('editKey', k); toast((gh ? 'Token' : 'Clave') + ' correcto: sus cambios se publicarán'); Sync.flush();
+      } catch (e) { toast('No se pudo comprobar: ' + e.message); }
+    };
+    if ($('#sPub')) $('#sPub').onclick = async () => {
+      if (!Sync.editKey) return toast(gh ? 'Primero guarde el token de GitHub' : 'Primero guarde la clave de edición');
+      toast('Publicando…'); const ok = await Sync.publishAll(); toast(ok ? 'Biblioteca publicada en la nube' : 'No se pudo publicar: revise la conexión y la clave');
+    };
+    if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then((e) => { $('#storageInfo').textContent = `Espacio usado: ${(e.usage / 1048576).toFixed(1)} MB de ${(e.quota / 1048576).toFixed(0)} MB disponibles.`; });
+  };
+
+  /* ================= Tema y arranque ================= */
+  function applyTheme() {
+    document.documentElement.dataset.theme = S.settings.theme;
+    const day = getDay(todayKey());
+    document.documentElement.style.setProperty('--accent', COLOR_VAR[day.color]);
+    document.querySelector('meta[name=theme-color]').content = S.settings.theme === 'dark' ? '#14121a' : '#f6f4ef';
+    $('#sideToday').innerHTML = `<div class="muted" style="font-size:.7rem;text-transform:uppercase;letter-spacing:1px">Hoy</div><div><span class="dot" style="background:${COLOR_VAR[day.color]}"></span><b>${esc(day.celebration)}</b></div><div class="muted">${esc(day.seasonName)} · Ciclo ${day.cycle}</div>`;
+  }
+
+  function setRoleClasses() {
+    document.body.classList.toggle('logged-out', !S.user);
+    document.body.classList.toggle('role-coro', !!S.user && !isEditor());
+    document.body.classList.toggle('role-editor', isEditor());
+    const u = $('#sideUser');
+    if (u) u.innerHTML = S.user ? `<div class="row" style="gap:6px"><span class="avatar">${esc(S.user[0].toUpperCase())}</span><div style="flex:1;min-width:0"><b>${esc(S.user)}</b><div class="muted" style="font-size:.72rem">${isEditor() ? 'Editor' : 'Solo lectura'}</div></div><button class="btn small" id="logoutBtn" title="Cerrar sesión">Salir</button></div><div class="sync-state" id="syncState"></div>` : '';
+    const lb = $('#logoutBtn'); if (lb) lb.onclick = logout;
+    Sync.setStatus(Sync.status);
+  }
+  function renderLogin() {
+    setRoleClasses();
+    view().innerHTML = `<div class="login">
+      <img src="icon.svg" alt="" width="96" height="96">
+      <h1>Cantoral Litúrgico</h1>
+      <p class="muted">Escriba su usuario para entrar</p>
+      <form id="loginForm"><input type="text" id="loginUser" placeholder="Usuario" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <button class="btn primary" type="submit">Entrar</button></form>
+      <p class="small muted" id="loginMsg"></p></div>`;
+    $('#loginUser').focus();
+    $('#loginForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const u = $('#loginUser').value.trim().toLowerCase();
+      if (u !== EDITOR && u !== VIEWER) { $('#loginMsg').textContent = 'Usuario no válido.'; return; }
+      S.user = u; await DB.setKV('user', u);
+      setRoleClasses();
+      if (location.hash && location.hash !== '#/inicio') location.hash = '#/inicio'; else route();
+      startSync();
+    };
+  }
+  async function logout() {
+    S.user = null; await DB.setKV('user', null);
+    location.hash = '#/inicio'; route();
+  }
+  let syncStarted = false;
+  function startSync() { if (syncStarted) return; syncStarted = true; Sync.init(); }
+  function installApp() {
+    if (!S.installEvt) return toast('Use el menú del navegador para instalar (vea Ajustes)');
+    S.installEvt.prompt(); S.installEvt.userChoice.finally(() => { S.installEvt = null; $('#installBtn').hidden = true; });
+  }
+
+  async function init() {
+    try { await load(); } catch (e) {
+      view().innerHTML = `<div class="empty-state"><h2>No se pudo abrir la base de datos</h2><p>${esc(e.message || e)}</p><p>Use un navegador actualizado (Chrome, Edge, Firefox o Safari) y no esté en modo privado restrictivo.</p></div>`;
+      return;
+    }
+    S.user = await DB.getKV('user', null);
+    if (S.user && S.user !== EDITOR && S.user !== VIEWER) S.user = null;
+    applyTheme();
+    setRoleClasses();
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); S.installEvt = e; $('#installBtn').hidden = false; });
+    window.addEventListener('appinstalled', () => { S.installEvt = null; $('#installBtn').hidden = true; toast('Cantoral instalado'); });
+    $('#installBtn').onclick = (e) => { e.preventDefault(); installApp(); };
+    $('#themeBtn').onclick = () => { S.settings.theme = S.settings.theme === 'dark' ? 'light' : 'dark'; saveSettings(); applyTheme(); };
+    $('#menuBtn').onclick = () => { $('#sidebar').classList.add('open'); $('#scrim').classList.add('show'); };
+    $('#scrim').onclick = () => { $('#sidebar').classList.remove('open'); $('#scrim').classList.remove('show'); };
+    const gs = $('#globalSearch');
+    gs.onkeydown = (e) => { if (e.key === 'Enter') { location.hash = '#/biblioteca?q=' + encodeURIComponent(gs.value); gs.value = ''; } };
+    gs.oninput = () => { if (location.hash.startsWith('#/biblioteca')) { const q = $('#q'); if (q) { q.value = gs.value; q.dispatchEvent(new Event('input')); } } };
+    window.addEventListener('hashchange', () => route());
+    document.addEventListener('keydown', (e) => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); gs.focus(); } });
+    route();
+    if (S.user) startSync();
+    if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+  window.CantoralApp = { S, search, recommend, renderLyrics, parseImportedText, Sync };
+  init();
+})();
