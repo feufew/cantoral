@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-14T05:54:15.839Z",
+ "updated_at": "2026-12-14T22:46:31.908Z",
  "items": [
   {
    "id": "059178eb-9c3d-47a5-9059-55a48ae9a12e",
@@ -89,6 +89,25 @@
    },
    "deleted": false,
    "updated_at": "2026-12-14T05:54:15.839Z"
+  },
+  {
+   "id": "8de481fb-3e49-4eb2-98d0-531c4b5ca592",
+   "kind": "doc",
+   "data": {
+    "id": "8de481fb-3e49-4eb2-98d0-531c4b5ca592",
+    "title": "Cuatro domingo de adviento",
+    "tiempos": [
+     "adviento"
+    ],
+    "notes": "",
+    "fileName": "Cantos_Cuarto_Domingo_de_Adviento.docx",
+    "updatedAt": 1797288389125,
+    "createdAt": 1797288389125,
+    "path": "data/docs/8de481fb-3e49-4eb2-98d0-531c4b5ca592-1797288389125.docx",
+    "size": 39323
+   },
+   "deleted": false,
+   "updated_at": "2026-12-14T22:46:31.908Z"
   },
   {
    "id": "seed-aleluya-aclamacion-al-evangelio",
