@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-14T05:44:09.868Z",
+ "updated_at": "2026-12-14T05:45:51.303Z",
  "items": [
   {
    "id": "059178eb-9c3d-47a5-9059-55a48ae9a12e",
@@ -72,6 +72,13 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-14T05:43:17.291Z"
+  },
+  {
+   "id": "seed-cielos-destilad-el-rocio",
+   "kind": "song",
+   "data": null,
+   "deleted": true,
+   "updated_at": "2026-12-14T05:45:51.303Z"
   }
  ]
 }
