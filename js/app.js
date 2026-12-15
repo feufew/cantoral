@@ -759,7 +759,7 @@
             <label class="field" style="grid-column:1/-1">Enlace del canto (YouTube, Spotify…)<input type="url" id="eLink" value="${esc(s.link || '')}" placeholder="https://www.youtube.com/watch?v=…" inputmode="url" autocomplete="off"></label>
           </div></fieldset>
           <fieldset><legend>Letra y acordes (ChordPro)</legend>
-            <div class="row" style="margin-bottom:8px"><button class="btn small" id="conv">Convertir acordes sobre la letra → ChordPro</button>
+            <div class="row" style="margin-bottom:8px"><label class="btn small primary" title="Llena la letra y los acordes desde un archivo">📄 Cargar desde Word o PDF<input type="file" id="eFile" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></label><button class="btn small" id="conv">Convertir acordes sobre la letra → ChordPro</button>
             <button class="btn small" id="trDown">Transponer texto −1</button><button class="btn small" id="trUp">Transponer texto +1</button>
             <button class="btn small" id="insChorus">Insertar coro</button></div>
             <textarea class="lyrics" id="eLyrics" spellcheck="false">${esc(s.lyrics)}</textarea></fieldset>
@@ -783,6 +783,18 @@
       $('#pvKey').textContent = k ? M.keyLongName(k) : '';
     };
     ta.oninput = pv; $('#eKey').oninput = pv; pv();
+    $('#eFile').onchange = async (e) => {
+      const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+      if (ta.value.trim() && !confirm('Se reemplazará la letra que ya está escrita. ¿Continuar?')) return;
+      try {
+        toast('Leyendo ' + file.name + '…');
+        const [song] = await songsFromFile(await file.arrayBuffer(), file.name);
+        ta.value = song.lyrics;
+        if (!$('#eTitle').value.trim()) $('#eTitle').value = song.title;
+        if (!$('#eKey').value.trim() && song.key) $('#eKey').value = song.key;
+        pv(); toast(M.chordsInSong(song.lyrics).length ? 'Listo: revise la letra y los acordes, luego pulse Guardar' : 'Se cargó la letra, pero no se encontraron acordes');
+      } catch (err) { toast(err.message); }
+    };
     $('#conv').onclick = () => { ta.value = M.chordsOverLyricsToChordPro(ta.value); pv(); toast('Convertido a ChordPro'); };
     const tr = (n) => { const k = M.parseKey($('#eKey').value); const nk = M.transposeKey(k, n); const flats = nk ? M.keyPrefersFlats(nk.pc, nk.minor) : n < 0; ta.value = M.transposeChordPro(ta.value, n, flats); if (nk) $('#eKey').value = M.keyName(nk, 'american'); pv(); };
     $('#trUp').onclick = () => tr(1); $('#trDown').onclick = () => tr(-1);
@@ -830,6 +842,24 @@
       return newSong({ title, lyrics: body, author: meta.lyricist || meta.artist || '', composer: meta.composer || '', key: meta.key && M.parseKey(meta.key) ? meta.key : '', capo: Number(meta.capo) || 0, bpm: Number(meta.tempo) || 80, timeSignature: meta.time || '4/4', source: 'usuario' });
     }).filter(Boolean);
   }
+  /** Lee un Word (.docx) o PDF y devuelve su texto, listo para convertir en canto. */
+  async function fileText(buf, name) {
+    if (window.PdfText && PdfText.isPdf(buf)) return PdfText.toText(buf);
+    if (Docx.isZip(buf)) return Docx.toText(buf);
+    if (/\.doc$/i.test(name || '')) throw new Error('Es un .doc antiguo: ábralo en Word y use «Guardar como» → Documento de Word (.docx).');
+    throw new Error('El archivo no es un Word (.docx) ni un PDF.');
+  }
+  /** Convierte un Word o PDF en canción(es): acordes sobre la letra → ChordPro, con tonalidad deducida. */
+  async function songsFromFile(buf, name, extra) {
+    const text = (await fileText(buf, name)).replace(/\u00a0/g, ' ').replace(/[\u2028\u2029\v\f]/g, '\n');
+    if (!text.trim()) throw new Error(/\.pdf$/i.test(name || '') ? 'El PDF no tiene texto que se pueda leer (quizá es una foto escaneada).' : 'El documento está vacío.');
+    return parseImportedText(text, name).map((s) => {
+      if (!s.key) { const first = M.chordsInSong(s.lyrics)[0]; const k = first && M.parseKey(first); if (k) s.key = M.keyName(k, 'american'); }
+      return Object.assign(s, extra || {});
+    });
+  }
+  const isSongFile = (name) => /\.(docx|pdf)$/i.test(name || '');
+
   async function importBackup(data, replace) {
     if (replace) { await DB.clear('songs'); await DB.clear('setlists'); }
     const songs = (data.songs || []).map((x) => newSong(x));
@@ -846,8 +876,8 @@
   routes.importar = () => {
     view().innerHTML = `<h1>Importar canciones</h1>
       <div class="grid2">
-        <div class="card"><h3>Desde archivos</h3><p class="muted small">Formatos: <b>.txt</b> (acordes sobre la letra o ChordPro), <b>.cho / .chordpro / .crd / .pro</b> (ChordPro), <b>.json</b> (respaldo del Cantoral o lista de canciones). Puede seleccionar varios archivos. En un .txt puede separar varias canciones con una línea <code>---</code>.</p>
-          <input type="file" id="files" multiple accept=".txt,.cho,.chordpro,.crd,.pro,.json,text/plain,application/json"></div>
+        <div class="card"><h3>Desde archivos</h3><p class="muted small">Formatos: <b>Word (.docx)</b> y <b>PDF</b> con los acordes sobre la letra, <b>.txt</b> (acordes sobre la letra o ChordPro), <b>.cho / .chordpro / .crd / .pro</b> (ChordPro), <b>.json</b> (respaldo del Cantoral o lista de canciones). Puede seleccionar varios archivos. En un .txt puede separar varias canciones con una línea <code>---</code>.</p>
+          <input type="file" id="files" multiple accept=".docx,.pdf,.txt,.cho,.chordpro,.crd,.pro,.json,text/plain,application/json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div>
         <div class="card"><h3>Pegar texto</h3><p class="muted small">La primera línea se usará como título si no hay directiva <code>{title: …}</code>.</p>
           <textarea id="paste" rows="10" placeholder="Título del canto&#10;G         D&#10;Hoy venimos ante Ti&#10;..." style="font-family:Consolas,monospace"></textarea>
           <div class="row" style="margin-top:8px"><button class="btn primary" id="pasteBtn">Importar texto</button></div></div>
@@ -861,6 +891,10 @@
     $('#files').onchange = async (e) => {
       const imported = [];
       for (const file of e.target.files) {
+        if (isSongFile(file.name)) {
+          try { for (const song of await songsFromFile(await file.arrayBuffer(), file.name)) imported.push(await saveSong(song)); } catch (err) { toast(file.name + ': ' + err.message); }
+          continue;
+        }
         const text = await file.text();
         if (/\.json$/i.test(file.name)) {
           let data; try { data = JSON.parse(text); } catch (err) { toast('JSON no válido: ' + file.name); continue; }
@@ -1164,7 +1198,7 @@
         <span class="spacer"></span>
         <button class="icon-btn" id="zOut" title="Letra más pequeña">A−</button><button class="icon-btn" id="zIn" title="Letra más grande">A+</button>
         <button class="btn" id="dFs">⛶ Pantalla completa</button><button class="btn" id="dDl">⬇ Descargar</button>
-        <button class="btn editor-only" id="dEdit">Editar</button><button class="btn danger editor-only" id="dDel">Eliminar</button></div>
+        <button class="btn primary editor-only" id="dSong" title="Crea un canto con esta letra y acordes, con transportador y «Solo letra»">♪ Convertir en canto</button><button class="btn editor-only" id="dEdit">Editar</button><button class="btn danger editor-only" id="dDel">Eliminar</button></div>
       ${d.notes ? `<p class="muted" style="white-space:pre-wrap">${esc(d.notes)}</p>` : ''}
       <div class="toolbar" id="dChordBar" hidden>
         <div class="grp seg-ctrl" role="group" aria-label="Modo de visualización"><button data-dm="chords">Letra y acordes</button><button data-dm="lyrics">Solo letra</button></div>
@@ -1190,6 +1224,16 @@
       try { download(d.fileName || d.title + '.docx', buf || await getDocFile(d), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'); } catch (e) { toast(e.message); }
     };
     $('#dEdit').onclick = () => docModal(d);
+    $('#dSong').onclick = async () => {
+      try {
+        const songs = await songsFromFile(buf || await getDocFile(d), d.fileName || d.title + '.docx', { tiempos: (d.tiempos || []).slice(), notes: d.notes || '' });
+        if (!songs.length) return toast('No se encontró letra en el documento');
+        if (songs.length === 1 && d.title) songs[0].title = d.title;
+        for (const s of songs) await saveSong(s);
+        toast(songs.length > 1 ? songs.length + ' cantos creados' : 'Canto creado: revise y guarde');
+        location.hash = songs.length > 1 ? '#/biblioteca' : '#/editar/' + songs[0].id;
+      } catch (e) { toast(e.message); }
+    };
     $('#dDel').onclick = async () => { if (confirm(`¿Eliminar el documento «${d.title}»? Se quitará también de los celulares del coro.`)) { await deleteDoc(d.id); toast('Documento eliminado'); location.hash = '#/documentos'; } };
   };
 

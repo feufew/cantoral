@@ -152,21 +152,57 @@
     return h;
   }
 
-  /** Convierte un .docx (ArrayBuffer) en HTML. */
-  async function toHtml(buf) {
+  async function openDoc(buf) {
     if (!isZip(buf)) throw new Error('El archivo no es un documento .docx. Si es un .doc antiguo, ábralo en Word y guárdelo como .docx.');
     const zip = readZip(buf);
     if (!zip['word/document.xml']) throw new Error('El archivo no es un documento de Word (.docx)');
     const td = new TextDecoder();
     const xml = td.decode(await zip['word/document.xml']());
-    const styles = styleMap(zip['word/styles.xml'] ? td.decode(await zip['word/styles.xml']()) : '');
     const doc = new DOMParser().parseFromString(xml, 'application/xml');
     if (doc.getElementsByTagName('parsererror').length) throw new Error('No se pudo leer el contenido del documento');
-    const body = doc.getElementsByTagNameNS(W, 'body')[0];
+    return { zip, td, doc, body: doc.getElementsByTagNameNS(W, 'body')[0] };
+  }
+
+  /* ---------- Solo texto (para convertir un documento en canto) ---------- */
+  function textOf(el) {
+    let s = '';
+    for (const c of kids(el)) {
+      if (c.localName === 'r') {
+        for (const x of kids(c)) {
+          if (x.localName === 't') s += x.textContent;
+          else if (x.localName === 'tab') s += '\t';
+          else if (x.localName === 'br' || x.localName === 'cr') s += '\n';
+          else if (x.localName === 'noBreakHyphen') s += '-';
+        }
+      } else if (['hyperlink', 'ins', 'smartTag', 'fldSimple', 'customXml'].includes(c.localName)) s += textOf(c);
+      else if (c.localName === 'sdt') { const ct = kid(c, 'sdtContent'); if (ct) s += textOf(ct); }
+    }
+    return s;
+  }
+  function blockText(el, out) {
+    for (const c of kids(el)) {
+      if (c.localName === 'p') out.push(textOf(c));
+      else if (c.localName === 'tbl') kids(c, 'tr').forEach((tr) => kids(tr, 'tc').forEach((tc) => blockText(tc, out)));
+      else if (c.localName === 'sdt') { const ct = kid(c, 'sdtContent'); if (ct) blockText(ct, out); }
+      else if (c.localName === 'customXml') blockText(c, out);
+    }
+  }
+  /** Texto del documento, una línea por párrafo, conservando espacios (acordes sobre la letra). */
+  async function toText(buf) {
+    const { body } = await openDoc(buf);
+    const out = [];
+    if (body) blockText(body, out);
+    return out.join('\n');
+  }
+
+  /** Convierte un .docx (ArrayBuffer) en HTML. */
+  async function toHtml(buf) {
+    const { zip, td, doc, body } = await openDoc(buf);
+    const styles = styleMap(zip['word/styles.xml'] ? td.decode(await zip['word/styles.xml']()) : '');
     const html = body ? blockHtml(body, styles) : '';
     const hasImages = doc.getElementsByTagNameNS('http://schemas.openxmlformats.org/drawingml/2006/main', 'blip').length > 0;
     return { html, hasImages };
   }
 
-  root.Docx = { toHtml, isZip };
+  root.Docx = { toHtml, toText, isZip };
 })(self);
