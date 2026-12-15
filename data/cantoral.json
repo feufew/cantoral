@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-15T07:40:24.866Z",
+ "updated_at": "2026-12-15T07:40:29.635Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -250,6 +250,13 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-15T07:38:02.042Z"
+  },
+  {
+   "id": "seed-oh-buen-jesus-yo-creo-firmemente",
+   "kind": "song",
+   "data": null,
+   "deleted": true,
+   "updated_at": "2026-12-15T07:40:29.635Z"
   },
   {
    "id": "seed-oh-maria-madre-mia",
