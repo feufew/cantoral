@@ -183,7 +183,9 @@
     for (const c of kids(el)) {
       if (c.localName === 'p') {
         const pr = kid(c, 'pPr');
-        out.push({ t: textOf(c), h: headingLevel(pr ? val(kid(pr, 'pStyle')) : null, styles), li: !!(pr && kid(pr, 'numPr')) || /^List/i.test((pr && val(kid(pr, 'pStyle'))) || '') });
+        const runs = c.getElementsByTagNameNS(W, 'r'); let txt = 0, bold = 0;
+        for (const r of runs) { if (!r.getElementsByTagNameNS(W, 't').length || !r.textContent.trim()) continue; txt++; const rp = kid(r, 'rPr'); if (rp && on(kid(rp, 'b'))) bold++; }
+        out.push({ t: textOf(c), b: txt > 0 && bold === txt, h: headingLevel(pr ? val(kid(pr, 'pStyle')) : null, styles), li: !!(pr && kid(pr, 'numPr')) || /^List/i.test((pr && val(kid(pr, 'pStyle'))) || '') });
       } else if (c.localName === 'tbl') kids(c, 'tr').forEach((tr) => kids(tr, 'tc').forEach((tc) => blockText(tc, out, styles)));
       else if (c.localName === 'sdt') { const ct = kid(c, 'sdtContent'); if (ct) blockText(ct, out, styles); }
       else if (c.localName === 'customXml') blockText(c, out, styles);

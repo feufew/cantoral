@@ -855,15 +855,21 @@
   /* ----- Word / PDF → canto(s) ----- */
   const normTxt = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\([^)]*\)/g, ' ').replace(/[^A-Za-z0-9]+/g, ' ').trim().toUpperCase();
   const MOMENTO_ALIAS = { piedad: 'kyrie', 'senor ten piedad': 'kyrie', 'preparacion de las ofrendas': 'ofertorio', ofrendas: 'ofertorio', 'accion de gracias': 'accion-gracias', 'despedida': 'salida', 'final': 'salida', 'canto final': 'salida', 'paz': 'cordero' };
+  MOMENTO_ALIAS['aclamacion antes del evangelio'] = 'aclamacion-evangelio'; MOMENTO_ALIAS['canto penitencial'] = 'acto-penitencial';
   function momentoOf(label) {
-    const n = normTxt(label).toLowerCase(); if (!n) return null;
+    const n = normTxt(label).toLowerCase().replace(/^\d+ /, '').replace(/^canto (de |para |del )?(la |el )?/, ''); if (!n) return null;
     for (const { id, name } of MOMENTOS) { const m = normTxt(name).toLowerCase(); if (n === m || n.startsWith(m + ' ')) return id; }
     for (const a in MOMENTO_ALIAS) if (n === a || n.startsWith(a + ' ')) return MOMENTO_ALIAS[a];
     return null;
   }
   /** Títulos en MAYÚSCULAS → normales («ENTRADA – ESTAMOS EN LA ESPERA» → «Entrada – Estamos en la espera»). */
   const unshout = (t) => /[a-záéíóúñ]/.test(t) ? t : t.toLowerCase().replace(/(^|[–—-]\s*|[.!?¿¡]\s*)([a-záéíóúñ])/g, (m, a, b) => a + b.toUpperCase());
-  const NOTE_RE = /^(nota|notas|introducci[oó]n|intro|acompañamiento|ritmo|tonalidad|indicaci[oó]n|se conserva)\b|\|\s*tonalidad|tonalidad sugerida/i;
+  const NOTE_RE = /^(nota|notas|introducci[oó]n|intro|acompañamiento|ritmo|tonalidad|tono sugerido|tono|indicaci[oó]n|se conserva|solo letra)\b|\|\s*tonalidad|tonalidad sugerida/i;
+  const LABEL_RE = /^(estrofa|coro|estribillo|puente|final|antífona|antifona|respuesta|verso|interludio)\b/i;
+  /** ¿Este párrafo empieza un canto? Un título de Word, o una línea en negrita con número («1. CANTO DE ENTRADA»). */
+  const isSongMark = (text, bold, heading) => { const t = String(text || '').trim(); if (!t) return false; if (heading) return true; return !!bold && /^\d{1,2}\s*[.)]\s+\S/.test(t) && t.length < 90 && !M.isChordLine(t); };
+  /** ¿Es el nombre del canto (línea en negrita justo debajo de «1. CANTO DE ENTRADA»)? */
+  const isSongName = (text, bold) => { const t = String(text || '').trim(); return !!bold && !!t && t.length < 80 && !M.isChordLine(t) && !LABEL_RE.test(t) && !NOTE_RE.test(t) && !/^\d{1,2}\s*[.)]\s/.test(t); };
 
   /** Arma un canto con las líneas de una sección del documento. */
   function sectionToSong(title, lines, extra) {
@@ -871,7 +877,7 @@
     const firstChord = lines.findIndex((l) => l.trim() && M.isChordLine(l));
     lines.forEach((l, i) => {
       const t = l.trim();
-      const km = t.match(/tonalidad[^:]*:[^(\n]*\(([^)]+)\)/i) || t.match(/tonalidad[^:]*:\s*([A-G][#b]?m?|(?:Do|Re|Mi|Fa|Sol|La|Si)[#b]?m?)\b/i);
+      const km = t.match(/(?:tonalidad|tono)[^:]*:[^(\n]*\(([^)]+)\)/i) || t.match(/(?:tonalidad|tono)[^:]*:\s*([A-G][#b]?m?|(?:Do|Re|Mi|Fa|Sol|La|Si)[#b]?m?)\b/i);
       if (km && !key && M.parseKey(km[1].trim())) key = km[1].trim();
       const intro = t.match(/^introducci[oó]n\s*:\s*([^•|\n]+)/i);
       if (intro) {
@@ -879,6 +885,7 @@
         if (ch.length && ch.every((x) => M.isChord(x))) introLines.push('{c: Introducción}', ch.map((x) => '[' + x + ']').join(' '), '');
       }
       if (t && (NOTE_RE.test(t) || (firstChord > 0 && i < firstChord && !M.isChordLine(l) && /[.:;|•]/.test(t) && t.length > 50))) { notes.push(t.replace(/\s*•\s*/g, '\n')); return; }
+      if (t && t.length < 45 && LABEL_RE.test(t) && !M.isChordLine(l)) { if (body.length && body[body.length - 1].trim()) body.push(''); body.push(`{c: ${unshout(t).replace(/[{}]/g, '')}}`); return; }
       body.push(l.replace(/\s+$/, ''));
     });
     while (body.length && !body[0].trim()) body.shift();
@@ -902,15 +909,27 @@
     blocks = blocks.flatMap((b) => String(b.t).replace(/\u00a0/g, ' ').replace(/[\u2028\u2029\v\f\r]/g, '\n').split('\n').map((t) => ({ ...b, t })));
     if (!blocks.some((b) => b.t.trim())) throw new Error(/\.pdf$/i.test(name || '') ? 'El PDF no tiene texto que se pueda leer (quizá es una foto escaneada).' : 'El documento está vacío.');
     const out = [];
-    const heads = blocks.filter((b) => b.h && b.t.trim());
+    const isMark = (b) => isSongMark(b.t, b.b, b.h);
+    const heads = blocks.filter(isMark);
     const hasChords = (ls) => ls.some((l) => l.trim() && M.isChordLine(l));
     if (heads.length >= 2) {
       // Un canto por cada título del documento
       const index = blocks.filter((b) => b.li && b.t.trim()).map((b) => b.t.trim());
       let cur = null; const secs = [];
-      blocks.forEach((b) => { if (b.h && b.t.trim()) { cur = { head: b.t.trim(), lines: [] }; secs.push(cur); } else if (cur && !b.li) cur.lines.push(b.t); });
+      blocks.forEach((b) => {
+        if (isMark(b)) { cur = { head: b.t.trim(), name: null, lines: [] }; secs.push(cur); }
+        else if (cur && !b.li) { if (!cur.name && !cur.lines.some((l) => l.trim()) && !b.h && isSongName(b.t, b.b)) cur.name = b.t.trim(); else cur.lines.push(b.t); }
+      });
       for (const sec of secs) {
         if (!sec.lines.some((l) => l.trim())) continue;
+        const ref = normTxt(sec.name || sec.head);
+        if (sec.name) {
+          // «1. CANTO DE ENTRADA» + «La Virgen de Guadalupe»
+          const mom = momentoOf(sec.head.replace(/^\s*\d+\s*[.)]\s*/, ''));
+          const ch = hasChords(sec.lines);
+          out.push({ ref, chords: ch, pick: ch || !!mom, song: sectionToSong(unshout(sec.name), sec.lines, { ...extra, momentos: mom ? [mom] : [] }) });
+          continue;
+        }
         let title = sec.head.replace(/^\s*\d+\s*[.)\-–]\s*/, '');
         const am = title.match(/\(([^)]+)\)\s*$/);
         const author = am && !/acordes|tradicional|bis|\d/i.test(am[1]) ? am[1].trim().toLowerCase().replace(/(^|\s)(\p{L})/gu, (x, a, b) => a + b.toUpperCase()) : '';
@@ -923,7 +942,7 @@
         else if (mom && parts.length > 1) title = parts[0] + ' (tradicional)';
         const ch = hasChords(sec.lines);
         const song = sectionToSong(title, sec.lines, { ...extra, momentos: mom ? [mom] : [], ...(author ? { author } : {}) });
-        out.push({ song, chords: ch, pick: ch || !!mom });
+        out.push({ ref, song, chords: ch, pick: ch || !!mom });
       }
     }
     if (!out.length) {
@@ -932,7 +951,7 @@
       while (lines.length && !lines[0].trim()) lines.shift();
       let title = (name || 'Canción importada').replace(/\.[^.]+$/, '').replace(/_/g, ' ');
       if (lines[0] && !M.isChordLine(lines[0]) && lines[0].trim().length < 80) title = unshout(lines.shift().trim());
-      out.push({ song: sectionToSong(title, lines, extra), chords: hasChords(lines), pick: true });
+      out.push({ ref: '*', song: sectionToSong(title, lines, extra), chords: hasChords(lines), pick: true });
     }
     return out;
   }
@@ -1251,10 +1270,11 @@
     return out;
   }
   /** Si el documento tiene líneas de acordes, muestra los modos y el transportador. */
-  const docBarHtml = () => `<div class="grp seg-ctrl" role="group" aria-label="Modo de visualización"><button data-dm="chords">Letra y acordes</button><button data-dm="lyrics">Solo letra</button></div>
+  const docBarHtml = (chords) => (chords ? `<div class="grp seg-ctrl" role="group" aria-label="Modo de visualización"><button data-dm="chords">Letra y acordes</button><button data-dm="lyrics">Solo letra</button></div>
         <div class="grp" data-tr><span class="small muted">Transportar</span>
           <button class="icon-btn small" data-a="down" title="Bajar un semitono">−</button><div class="keybox" data-a="key"></div><button class="icon-btn small" data-a="up" title="Subir un semitono">+</button>
-          <button class="btn small" data-a="orig" title="Volver a la tonalidad original">Original</button></div>`;
+          <button class="btn small" data-a="orig" title="Volver a la tonalidad original">Original</button></div>` : '')
+        + '<div class="grp editor-only"><button class="btn small" data-a="edit" title="Abrir este canto en el editor">✎ Editar canto</button></div>';
   /** Conecta una barra (modo + transportar) con las líneas de acordes de un canto. */
   function wireDocBar(bar, lines, intros) {
     lines.forEach((p) => p.classList.add('chord-line'));
@@ -1287,23 +1307,38 @@
     q('orig').onclick = () => { st.semis = 0; draw(); };
     draw();
   }
-  /** Si el documento tiene acordes, pone «Letra y acordes / Solo letra» y el transportador: uno arriba de cada canto (cada título del documento). */
-  function docChordControls(paper) {
+  /** Pone arriba de cada canto del documento su barra: «Letra y acordes / Solo letra», transportar y «Editar canto». */
+  function docChordControls(paper, onEdit) {
     splitDocLines(paper);
-    const secs = []; let cur = { head: null, els: [] }; secs.push(cur);
+    const domBold = (el) => { const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n, any = false; while ((n = tw.nextNode())) { if (!n.data.trim()) continue; any = true; if (!n.parentElement.closest('b,strong')) return false; } return any; };
+    const secs = []; let cur = { head: null, name: null, els: [] }; secs.push(cur);
     $$('p, h1, h2, h3, h4, h5, h6', paper).forEach((el) => {
-      if (/^H[1-6]$/.test(el.tagName) && el.textContent.trim()) { cur = { head: el, els: [] }; secs.push(cur); } else cur.els.push(el);
+      const t = el.textContent; const isH = /^H[1-6]$/.test(el.tagName);
+      if (isSongMark(t, domBold(el), isH)) { cur = { head: el, name: null, els: [] }; secs.push(cur); }
+      else if (cur.head && !cur.name && !isH && !cur.els.some((x) => x.textContent.trim()) && isSongName(t, domBold(el))) cur.name = el;
+      else cur.els.push(el);
     });
-    const songs = secs.map((s) => ({ ...s,
+    const marked = secs.filter((s) => s.head && s.els.some((x) => x.textContent.trim()));
+    const withInfo = (s) => ({ ...s,
       lines: s.els.filter((p) => p.textContent.trim() && M.isChordLine(p.textContent)),
-      intros: s.els.filter((p) => /^\s*introducci[oó]n\s*:/i.test(p.textContent)) })).filter((s) => s.lines.length);
-    if (!songs.length) return;
+      intros: s.els.filter((p) => /^\s*introducci[oó]n\s*:/i.test(p.textContent)) });
     const gbar = $('#dChordBar');
-    if (songs.length === 1 && gbar) { gbar.innerHTML = docBarHtml(); gbar.hidden = false; wireDocBar(gbar, songs[0].lines, songs[0].intros); return; }
-    songs.forEach((s) => {
-      const bar = document.createElement('div'); bar.className = 'toolbar doc-song-bar'; bar.innerHTML = docBarHtml();
-      if (s.head) s.head.after(bar); else paper.prepend(bar);
-      wireDocBar(bar, s.lines, s.intros);
+    if (marked.length < 2) {
+      // Un solo canto: una barra arriba del documento
+      const all = withInfo({ head: null, name: null, els: $$('p, h1, h2, h3, h4, h5, h6', paper) });
+      if (!gbar) return;
+      gbar.innerHTML = docBarHtml(all.lines.length > 0); gbar.hidden = false;
+      if (all.lines.length) wireDocBar(gbar, all.lines, all.intros);
+      gbar.querySelector('[data-a="edit"]').onclick = () => onEdit && onEdit('*');
+      return;
+    }
+    marked.map(withInfo).forEach((s) => {
+      const isSong = s.lines.length || momentoOf(s.head.textContent.replace(/^\s*\d+\s*[.)]\s*/, '').split(/\s+[–—-]\s+/)[0]) || s.name;
+      if (!isSong) return;
+      const bar = document.createElement('div'); bar.className = 'toolbar doc-song-bar'; bar.innerHTML = docBarHtml(s.lines.length > 0);
+      (s.name || s.head).after(bar);
+      if (s.lines.length) wireDocBar(bar, s.lines, s.intros);
+      bar.querySelector('[data-a="edit"]').onclick = () => onEdit && onEdit(normTxt((s.name || s.head).textContent));
     });
   }
 
@@ -1317,7 +1352,7 @@
         <span class="spacer"></span>
         <button class="icon-btn" id="zOut" title="Letra más pequeña">A−</button><button class="icon-btn" id="zIn" title="Letra más grande">A+</button>
         <button class="btn" id="dFs">⛶ Pantalla completa</button><button class="btn" id="dDl">⬇ Descargar</button>
-        <button class="btn primary editor-only" id="dSong" title="Crea un canto con esta letra y acordes, con transportador y «Solo letra»">♪ Convertir en canto</button><button class="btn editor-only" id="dEdit">Editar</button><button class="btn danger editor-only" id="dDel">Eliminar</button></div>
+        <button class="btn primary editor-only" id="dSong" title="Crea un canto con esta letra y acordes, con transportador y «Solo letra»">♪ Convertir en canto</button><button class="btn editor-only" id="dEdit">Editar documento</button><button class="btn danger editor-only" id="dDel">Eliminar</button></div>
       ${d.notes ? `<p class="muted" style="white-space:pre-wrap">${esc(d.notes)}</p>` : ''}
       <div class="toolbar" id="dChordBar" hidden></div>
       <div class="docx-stage" id="dStage"><div class="docx-paper" id="dPaper" style="font-size:${z}em"><p style="color:#777">Abriendo documento…</p></div></div>`;
@@ -1327,7 +1362,21 @@
       const { html, hasImages } = await Docx.toHtml(b);
       const p = $('#dPaper'); if (!p) return;
       p.innerHTML = (hasImages ? '<p class="doc-note">Este documento tiene imágenes; para verlas use «Descargar».</p>' : '') + (html || '<p style="color:#777">(Documento vacío)</p>');
-      docChordControls(p);
+      docChordControls(p, async (ref) => {
+        try {
+          const cands = await songsFromFile(buf, d.fileName || d.title + '.docx', { tiempos: (d.tiempos || []).slice() });
+          const cand = ref === '*' ? cands[0] : cands.find((x) => x.ref === ref);
+          if (!cand) return toast('No se pudo encontrar este canto en el documento');
+          const docRef = d.id + '|' + cand.ref;
+          if (ref === '*' && d.title) cand.song.title = d.title;
+          const ex = S.songs.find((s) => s.docRef === docRef) || S.songs.find((s) => !s.docRef && !String(s.id).startsWith('seed-') && normTxt(s.title) === normTxt(cand.song.title));
+          if (ex) { location.hash = '#/editar/' + ex.id; return; }
+          cand.song.docRef = docRef;
+          await saveSong(cand.song);
+          toast('Canto agregado a la biblioteca: revíselo y pulse Guardar');
+          location.hash = '#/editar/' + cand.song.id;
+        } catch (e) { toast(e.message); }
+      });
     }).catch((e) => { const p = $('#dPaper'); if (p) p.innerHTML = `<p class="doc-note">${esc(e.message)}</p>`; });
     const zoom = (k) => { S.settings.docZoom = Math.min(2.4, Math.max(0.7, Math.round(((S.settings.docZoom || 1) + k) * 10) / 10)); saveSettings(); $('#dPaper').style.fontSize = S.settings.docZoom + 'em'; };
     $('#zIn').onclick = () => zoom(0.1); $('#zOut').onclick = () => zoom(-0.1);
@@ -1342,6 +1391,7 @@
       try {
         const cands = await songsFromFile(buf || await getDocFile(d), d.fileName || d.title + '.docx', { tiempos: (d.tiempos || []).slice() });
         if (cands.length === 1 && d.title) cands[0].song.title = d.title;
+        cands.forEach((x) => { x.song.docRef = d.id + '|' + x.ref; });
         const songs = await pickSongs(cands);
         if (!songs.length) return;
         for (const s of songs) await saveSong(s);

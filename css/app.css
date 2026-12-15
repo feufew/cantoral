@@ -253,3 +253,5 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: .88rem; }
 .docx-paper .doc-song-bar .keybox { color: var(--chord); }
 @media print { .doc-song-bar { display: none !important; } }
 
+.role-coro .doc-song-bar:not(:has([data-tr])), .role-coro #dChordBar:not(:has([data-tr])) { display: none !important; }
+
