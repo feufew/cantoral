@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-15T07:39:21.074Z",
+ "updated_at": "2026-12-15T07:39:29.884Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -283,6 +283,13 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-14T05:46:32.400Z"
+  },
+  {
+   "id": "seed-salve-salve-cantaban-maria",
+   "kind": "song",
+   "data": null,
+   "deleted": true,
+   "updated_at": "2026-12-15T07:39:29.884Z"
   },
   {
    "id": "seed-santo",
