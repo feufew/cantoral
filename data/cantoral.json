@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-15T06:45:17.950Z",
+ "updated_at": "2026-12-15T07:01:31.313Z",
  "items": [
   {
    "id": "059178eb-9c3d-47a5-9059-55a48ae9a12e",
@@ -122,6 +122,25 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-15T06:44:08.614Z"
+  },
+  {
+   "id": "d67780ea-420f-478a-8d3a-a2de8db99a17",
+   "kind": "doc",
+   "data": {
+    "id": "d67780ea-420f-478a-8d3a-a2de8db99a17",
+    "title": "Repertorio_Misa_Accion_de_Gracias_Con_Acordes",
+    "tiempos": [
+     "sacramentos"
+    ],
+    "notes": "",
+    "fileName": "Repertorio_Misa_Accion_de_Gracias_Con_Acordes.docx",
+    "updatedAt": 1797318088399,
+    "createdAt": 1797318088399,
+    "path": "data/docs/d67780ea-420f-478a-8d3a-a2de8db99a17-1797318088399.docx",
+    "size": 39772
+   },
+   "deleted": false,
+   "updated_at": "2026-12-15T07:01:31.313Z"
   },
   {
    "id": "seed-aleluya-aclamacion-al-evangelio",
