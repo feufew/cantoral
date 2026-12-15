@@ -1373,7 +1373,25 @@
   }
 
   async function init() {
-    try { await load(); } catch (e) {
+    // Si falta alguna pieza (un archivo no se descargó bien), la app se repara sola.
+    const missing = [['Music', 'music.js'], ['LitCal', 'calendar.js'], ['DB', 'db.js'], ['Cloud', 'sync.js'], ['Docx', 'docx.js'], ['SEED_SONGS', 'seed.js']].filter(([g]) => !window[g]).map(([, f]) => f);
+    if (missing.length) {
+      const reason = 'Archivos que no cargaron: ' + missing.join(', ');
+      if (window.cantoralRepair) { window.cantoralRepair(reason); return; }
+      // Página antigua sin el reparador: borrar la copia guardada de la app y recargar una vez (los datos no se borran).
+      const tries = Number(sessionStorage.getItem('cantoral-repair') || 0);
+      if (tries < 1) {
+        sessionStorage.setItem('cantoral-repair', '1');
+        try {
+          if (navigator.serviceWorker) await Promise.all((await navigator.serviceWorker.getRegistrations()).map((r) => r.unregister()));
+          if (window.caches) await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
+        } catch (e) { /* */ }
+        location.reload(); return;
+      }
+      view().innerHTML = `<div class="empty-state"><h2>La aplicación no terminó de cargar</h2><p>${esc(reason)}</p><p>Revise su conexión a internet, cierre la app y vuelva a abrirla. Sus datos no se borran.</p></div>`;
+      return;
+    }
+    try { await load(); sessionStorage.removeItem('cantoral-repair'); } catch (e) {
       view().innerHTML = `<div class="empty-state"><h2>No se pudo abrir la base de datos</h2><p>${esc(e.message || e)}</p><p>Use un navegador actualizado (Chrome, Edge, Firefox o Safari) y no esté en modo privado restrictivo.</p></div>`;
       return;
     }

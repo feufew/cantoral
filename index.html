@@ -14,6 +14,27 @@
   <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="css/app.css">
+  <script>
+    /* Reparación automática: si la app arranca incompleta (un archivo no se descargó bien),
+       borra la copia guardada de la app y recarga una vez. Los cantos y datos NO se borran. */
+    window.cantoralRepair = function (reason) {
+      var KEY = 'cantoral-repair';
+      var clearAppCache = function () {
+        var p = [];
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+        if (window.caches) p.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+        return Promise.all(p).catch(function () {});
+      };
+      var tries = Number(sessionStorage.getItem(KEY) || 0);
+      if (tries < 1) { sessionStorage.setItem(KEY, String(tries + 1)); clearAppCache().then(function () { location.reload(); }); return; }
+      var v = document.getElementById('view');
+      document.body.classList.add('logged-out');
+      if (v) v.innerHTML = '<div class="login"><h1>La aplicación no terminó de cargar</h1><p class="muted">Revise su conexión a internet y pulse «Reparar». Sus cantos y datos no se borran.</p>'
+        + '<p class="small muted">' + String(reason || '').replace(/[<>&]/g, '') + '</p><button class="btn primary" id="repairBtn">Reparar y volver a abrir</button></div>';
+      var b = document.getElementById('repairBtn');
+      if (b) b.onclick = function () { sessionStorage.setItem(KEY, '0'); clearAppCache().then(function () { location.reload(); }); };
+    };
+  </script>
 </head>
 <body class="logged-out">
   <div class="app">
@@ -64,5 +85,6 @@
   <script src="js/docx.js"></script>
   <script src="js/sync.js"></script>
   <script src="js/app.js"></script>
+  <script>if (!window.CantoralApp) window.cantoralRepair('No se cargó el programa principal.');</script>
 </body>
 </html>
