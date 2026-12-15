@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-15T07:36:15.683Z",
+ "updated_at": "2026-12-15T07:36:20.397Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -72,11 +72,12 @@
     "favorite": false,
     "prefs": null,
     "createdAt": 1797320174665,
-    "updatedAt": 1797320174672,
-    "docRef": "3bd36004-f276-4dd0-8892-24a805f31f62|SENOR TEN PIEDAD"
+    "updatedAt": 1797320179250,
+    "docRef": "3bd36004-f276-4dd0-8892-24a805f31f62|SENOR TEN PIEDAD",
+    "link": ""
    },
    "deleted": false,
-   "updated_at": "2026-12-15T07:36:15.683Z"
+   "updated_at": "2026-12-15T07:36:20.397Z"
   },
   {
    "id": "38e7b2b8-7b39-42aa-9221-6201c61d6a72",
