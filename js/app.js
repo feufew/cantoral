@@ -59,6 +59,23 @@
   const fmtTs = (ts) => (ts ? new Date(ts).toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
   const list = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean);
   const uniq = (a) => [...new Set(a)];
+  /** Solo se aceptan enlaces http(s). Agrega https:// si falta. Devuelve '' si no es válido. */
+  function cleanLink(u) {
+    u = String(u || '').trim();
+    if (!u) return '';
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u.replace(/^\/+/, '');
+    try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href : ''; } catch (e) { return ''; }
+  }
+  function linkLabel(u) {
+    const h = (() => { try { return new URL(u).hostname.replace(/^www\.|^m\./, ''); } catch (e) { return ''; } })();
+    if (/youtube\.com$|youtu\.be$/.test(h)) return '▶ Ver en YouTube';
+    if (/spotify\.com$/.test(h)) return '♫ Escuchar en Spotify';
+    if (/drive\.google\.com$/.test(h)) return '▶ Abrir en Google Drive';
+    if (/facebook\.com$|fb\.watch$/.test(h)) return '▶ Ver en Facebook';
+    if (/instagram\.com$/.test(h)) return '▶ Ver en Instagram';
+    if (/tiktok\.com$/.test(h)) return '▶ Ver en TikTok';
+    return '🔗 Escuchar el canto';
+  }
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); }
   function download(name, text, type) {
     const a = document.createElement('a');
@@ -624,6 +641,7 @@
         <div style="flex:1;min-width:240px"><h1>${esc(s.title)}</h1>
           <div class="muted">${[s.author && 'Letra: ' + s.author, s.composer && 'Música: ' + s.composer].filter(Boolean).map(esc).join(' · ')}</div></div>
         <div class="row">
+          ${cleanLink(s.link) ? `<a class="btn primary" href="${esc(cleanLink(s.link))}" target="_blank" rel="noopener noreferrer">${esc(linkLabel(cleanLink(s.link)))}</a>` : ''}
           <button class="icon-btn" id="favBtn" title="Favorito (solo en este dispositivo)">${isFav(s.id) ? '★' : '☆'}</button>
           <button class="btn editor-only" id="addSet">＋ Repertorio</button>
           <a class="btn editor-only" href="#/editar/${s.id}">Editar</a>
@@ -738,6 +756,7 @@
             <label class="field">Ritmo<input type="text" id="eRhythm" value="${esc(s.rhythm)}" placeholder="Balada, vals, marcha…"></label>
             <label class="field">Capo recomendado<input type="number" id="eCapo" value="${esc(s.capo)}" min="0" max="11"></label>
             <label class="field">Instrumentos sugeridos<input type="text" id="eInst" value="${esc((s.instruments || []).join(', '))}" placeholder="guitarra, piano, órgano"></label>
+            <label class="field" style="grid-column:1/-1">Enlace del canto (YouTube, Spotify…)<input type="url" id="eLink" value="${esc(s.link || '')}" placeholder="https://www.youtube.com/watch?v=…" inputmode="url" autocomplete="off"></label>
           </div></fieldset>
           <fieldset><legend>Letra y acordes (ChordPro)</legend>
             <div class="row" style="margin-bottom:8px"><button class="btn small" id="conv">Convertir acordes sobre la letra → ChordPro</button>
@@ -777,9 +796,11 @@
       if (!title) { toast('El título es obligatorio'); $('#eTitle').focus(); return; }
       const key = $('#eKey').value.trim();
       if (key && !M.parseKey(key)) { toast('Tonalidad no válida (ej.: G, Em, Sol, Mim)'); $('#eKey').focus(); return; }
+      const link = cleanLink($('#eLink').value);
+      if ($('#eLink').value.trim() && !link) { toast('El enlace no es válido. Copie la dirección completa, por ejemplo https://youtu.be/…'); $('#eLink').focus(); return; }
       Object.assign(s, {
         title, author: $('#eAuthor').value.trim(), composer: $('#eComposer').value.trim(), key,
-        rhythm: $('#eRhythm').value.trim(),
+        rhythm: $('#eRhythm').value.trim(), link,
         capo: Number($('#eCapo').value) || 0, instruments: list($('#eInst').value), lyrics: ta.value.replace(/\s+$/, ''),
         tiempos: $$('input[name=tiempo]:checked').map((i) => i.value), momentos: $$('input[name=momento]:checked').map((i) => i.value),
         celebraciones: $('#eCeleb').value.split(';').map((x) => x.trim()).filter(Boolean), tags: list($('#eTags').value),
