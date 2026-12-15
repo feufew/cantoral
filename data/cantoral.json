@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-15T07:36:06.920Z",
+ "updated_at": "2026-12-15T07:36:15.683Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -41,6 +41,42 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-15T07:05:41.195Z"
+  },
+  {
+   "id": "363f70cd-0d4f-49a8-a389-bfd1ac028f2f",
+   "kind": "song",
+   "data": {
+    "id": "363f70cd-0d4f-49a8-a389-bfd1ac028f2f",
+    "title": "Señor, Ten Piedad",
+    "lyrics": "Señor, ten piedad de nosotros,\nSeñor, ten piedad de nosotros.\n\nCristo, ten piedad de nosotros,\nCristo, ten piedad de nosotros.\n\nSeñor, ten piedad de nosotros,\nSeñor, ten piedad de nosotros.",
+    "author": "",
+    "composer": "",
+    "tiempos": [
+     "fiestas"
+    ],
+    "celebraciones": [],
+    "momentos": [
+     "acto-penitencial"
+    ],
+    "key": "",
+    "chordsNote": "",
+    "rhythm": "",
+    "timeSignature": "4/4",
+    "bpm": 80,
+    "capo": 0,
+    "instruments": [],
+    "notes": "Solo letra (según indicación)",
+    "tags": [],
+    "source": "usuario",
+    "sourceUrl": "",
+    "favorite": false,
+    "prefs": null,
+    "createdAt": 1797320174665,
+    "updatedAt": 1797320174672,
+    "docRef": "3bd36004-f276-4dd0-8892-24a805f31f62|SENOR TEN PIEDAD"
+   },
+   "deleted": false,
+   "updated_at": "2026-12-15T07:36:15.683Z"
   },
   {
    "id": "38e7b2b8-7b39-42aa-9221-6201c61d6a72",
