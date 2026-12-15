@@ -594,6 +594,19 @@
   }
 
   /* ---------- Vista de canción ---------- */
+  /** Si una línea pegada tal cual no cabe en la pantalla, achica la letra de ese canto para que no se corte ni se desalineen los acordes. */
+  function fitRaw(box) {
+    if (!box) return;
+    const go = () => {
+      const raws = box.querySelectorAll('.ln.raw'); if (!raws.length) { box.style.removeProperty('--raw-scale'); return; }
+      box.style.setProperty('--raw-scale', 1);
+      const avail = box.clientWidth - 4; let widest = 0;
+      raws.forEach((l) => { widest = Math.max(widest, l.scrollWidth); });
+      if (widest > avail && avail > 0) box.style.setProperty('--raw-scale', Math.max(0.55, Math.floor((avail / widest) * 100) / 100));
+    };
+    requestAnimationFrame(go);
+    if (!box._fitRaw) { box._fitRaw = true; window.addEventListener('resize', () => { if (box.isConnected) go(); }); }
+  }
   /** ¿El texto tiene acordes en su propia línea, encima de la letra (como se pegó)? */
   const isRawChords = (src) => String(src || '').split('\n').some((l) => l.trim() && !l.includes('[') && M.isChordLine(l));
   function renderLyrics(src, o) {
@@ -698,6 +711,7 @@
       const flats = key ? M.keyPrefersFlats(key.pc, key.minor) : false;
       body.className = 'song-body' + (st.mode === 'lyrics' ? ' lyrics-mode' : '');
       body.innerHTML = renderLyrics(s.lyrics, { mode: st.mode, semis: st.semis, capo: 0, flats, notation });
+      fitRaw(body);
       $$('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === st.mode));
       $$('.chords-only').forEach((g) => { g.style.display = st.mode === 'chords' ? '' : 'none'; });
       $('#keyBox').innerHTML = key ? `${esc(M.keyName(key, notation))}<small>${st.semis ? (st.semis > 0 ? '+' : '') + st.semis + ' semitono' + (Math.abs(st.semis) === 1 ? '' : 's') : 'original'}</small>` : `${st.semis > 0 ? '+' : ''}${st.semis}<small>semitonos</small>`;
@@ -781,7 +795,7 @@
             <div class="row" style="margin-bottom:8px"><label class="btn small primary" title="Llena la letra y los acordes desde un archivo">📄 Cargar desde Word o PDF<input type="file" id="eFile" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></label><button class="btn small" id="conv" title="Opcional: pone cada acorde entre corchetes dentro de la letra">Acordes dentro de la letra [G]</button>
             <button class="btn small" id="trDown">Transponer texto −1</button><button class="btn small" id="trUp">Transponer texto +1</button>
             <button class="btn small" id="insChorus">Insertar coro</button></div>
-            <textarea class="lyrics" id="eLyrics" spellcheck="false">${esc(s.lyrics)}</textarea></fieldset>
+            <textarea class="lyrics" id="eLyrics" spellcheck="false" wrap="off">${esc(s.lyrics)}</textarea></fieldset>
           <fieldset><legend>Tiempo litúrgico</legend><div class="checks">${checks(TIEMPOS, s.tiempos, 'tiempo')}</div></fieldset>
           <fieldset><legend>Momento de la celebración</legend><div class="checks">${checks(MOMENTOS, s.momentos, 'momento')}</div></fieldset>
           <fieldset><legend>Clasificación adicional</legend><div class="grid2">
@@ -799,6 +813,7 @@
     const pv = () => {
       const k = M.parseKey($('#eKey').value) || M.parseKey(M.chordsInSong(ta.value)[0] || '');
       $('#pv').innerHTML = renderLyrics(ta.value, { mode: 'chords', semis: 0, capo: 0, flats: k ? M.keyPrefersFlats(k.pc, k.minor) : false, notation: S.settings.notation });
+      fitRaw($('#pv'));
       $('#pvKey').textContent = k ? M.keyLongName(k) : '';
     };
     ta.oninput = pv; $('#eKey').oninput = pv; pv();
@@ -1016,7 +1031,7 @@
         <div class="card"><h3>Desde archivos</h3><p class="muted small">Formatos: <b>Word (.docx)</b> y <b>PDF</b> con los acordes sobre la letra, <b>.txt</b> (acordes sobre la letra o ChordPro), <b>.cho / .chordpro / .crd / .pro</b> (ChordPro), <b>.json</b> (respaldo del Cantoral o lista de canciones). Puede seleccionar varios archivos. En un .txt puede separar varias canciones con una línea <code>---</code>.</p>
           <input type="file" id="files" multiple accept=".docx,.pdf,.txt,.cho,.chordpro,.crd,.pro,.json,text/plain,application/json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div>
         <div class="card"><h3>Pegar texto</h3><p class="muted small">La primera línea se usará como título si no hay directiva <code>{title: …}</code>.</p>
-          <textarea id="paste" rows="10" placeholder="Título del canto&#10;G         D&#10;Hoy venimos ante Ti&#10;..." style="font-family:Consolas,monospace"></textarea>
+          <textarea id="paste" rows="10" wrap="off" class="nowrap" placeholder="Título del canto&#10;G         D&#10;Hoy venimos ante Ti&#10;..." style="font-family:Consolas,monospace"></textarea>
           <div class="row" style="margin-top:8px"><button class="btn primary" id="pasteBtn">Importar texto</button></div></div>
       </div>
       <div id="impRes" style="margin-top:18px"></div>

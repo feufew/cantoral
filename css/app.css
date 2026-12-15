@@ -267,3 +267,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: .88rem; }
 .song-body .ln.raw:not(.ch-line) { margin-bottom: .3em; }
 .song-body .ln.raw.ch-line { color: var(--chord); font-weight: 700; line-height: 1.15; }
 
+/* No cortar las líneas al pegar; achicar si no caben */
+.editor textarea.lyrics, textarea.nowrap { white-space: pre; overflow-x: auto; overflow-wrap: normal; word-wrap: normal; }
+.song-body .ln.raw { font-size: calc(1em * var(--raw-scale, 1)); width: max-content; }
+.song-body .ln.raw:not(.ch-line) { margin-bottom: calc(.3em * var(--raw-scale, 1)); }
+
