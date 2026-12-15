@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-15T07:40:39.782Z",
+ "updated_at": "2026-12-15T07:40:48.940Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -250,6 +250,13 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-15T07:38:02.042Z"
+  },
+  {
+   "id": "seed-honor-y-gloria-a-ti-senor-jesus-aclamacion-de-cuaresma",
+   "kind": "song",
+   "data": null,
+   "deleted": true,
+   "updated_at": "2026-12-15T07:40:48.940Z"
   },
   {
    "id": "seed-noche-de-paz",
