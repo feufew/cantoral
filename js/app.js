@@ -788,10 +788,13 @@
       if (ta.value.trim() && !confirm('Se reemplazará la letra que ya está escrita. ¿Continuar?')) return;
       try {
         toast('Leyendo ' + file.name + '…');
-        const [song] = await songsFromFile(await file.arrayBuffer(), file.name);
+        const [song] = await pickSongs(await songsFromFile(await file.arrayBuffer(), file.name), true);
+        if (!song) return;
         ta.value = song.lyrics;
         if (!$('#eTitle').value.trim()) $('#eTitle').value = song.title;
         if (!$('#eKey').value.trim() && song.key) $('#eKey').value = song.key;
+        if (song.notes && !$('#eNotes').value.trim()) $('#eNotes').value = song.notes;
+        (song.momentos || []).forEach((m) => { const cb = $(`input[name=momento][value="${m}"]`); if (cb) cb.checked = true; });
         pv(); toast(M.chordsInSong(song.lyrics).length ? 'Listo: revise la letra y los acordes, luego pulse Guardar' : 'Se cargó la letra, pero no se encontraron acordes');
       } catch (err) { toast(err.message); }
     };
@@ -849,13 +852,102 @@
     if (/\.doc$/i.test(name || '')) throw new Error('Es un .doc antiguo: ábralo en Word y use «Guardar como» → Documento de Word (.docx).');
     throw new Error('El archivo no es un Word (.docx) ni un PDF.');
   }
-  /** Convierte un Word o PDF en canción(es): acordes sobre la letra → ChordPro, con tonalidad deducida. */
+  /* ----- Word / PDF → canto(s) ----- */
+  const normTxt = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\([^)]*\)/g, ' ').replace(/[^A-Za-z0-9]+/g, ' ').trim().toUpperCase();
+  const MOMENTO_ALIAS = { piedad: 'kyrie', 'senor ten piedad': 'kyrie', 'preparacion de las ofrendas': 'ofertorio', ofrendas: 'ofertorio', 'accion de gracias': 'accion-gracias', 'despedida': 'salida', 'final': 'salida', 'canto final': 'salida', 'paz': 'cordero' };
+  function momentoOf(label) {
+    const n = normTxt(label).toLowerCase(); if (!n) return null;
+    for (const { id, name } of MOMENTOS) { const m = normTxt(name).toLowerCase(); if (n === m || n.startsWith(m + ' ')) return id; }
+    for (const a in MOMENTO_ALIAS) if (n === a || n.startsWith(a + ' ')) return MOMENTO_ALIAS[a];
+    return null;
+  }
+  /** Títulos en MAYÚSCULAS → normales («ENTRADA – ESTAMOS EN LA ESPERA» → «Entrada – Estamos en la espera»). */
+  const unshout = (t) => /[a-záéíóúñ]/.test(t) ? t : t.toLowerCase().replace(/(^|[–—-]\s*|[.!?¿¡]\s*)([a-záéíóúñ])/g, (m, a, b) => a + b.toUpperCase());
+  const NOTE_RE = /^(nota|notas|introducci[oó]n|intro|acompañamiento|ritmo|tonalidad|indicaci[oó]n|se conserva)\b|\|\s*tonalidad|tonalidad sugerida/i;
+
+  /** Arma un canto con las líneas de una sección del documento. */
+  function sectionToSong(title, lines, extra) {
+    const notes = []; const body = []; const introLines = []; let key = '';
+    const firstChord = lines.findIndex((l) => l.trim() && M.isChordLine(l));
+    lines.forEach((l, i) => {
+      const t = l.trim();
+      const km = t.match(/tonalidad[^:]*:[^(\n]*\(([^)]+)\)/i) || t.match(/tonalidad[^:]*:\s*([A-G][#b]?m?|(?:Do|Re|Mi|Fa|Sol|La|Si)[#b]?m?)\b/i);
+      if (km && !key && M.parseKey(km[1].trim())) key = km[1].trim();
+      const intro = t.match(/^introducci[oó]n\s*:\s*([^•|\n]+)/i);
+      if (intro) {
+        const ch = intro[1].split(/[\s–—-]+/).filter(Boolean);
+        if (ch.length && ch.every((x) => M.isChord(x))) introLines.push('{c: Introducción}', ch.map((x) => '[' + x + ']').join(' '), '');
+      }
+      if (t && (NOTE_RE.test(t) || (firstChord > 0 && i < firstChord && !M.isChordLine(l) && /[.:;|•]/.test(t) && t.length > 50))) { notes.push(t.replace(/\s*•\s*/g, '\n')); return; }
+      body.push(l.replace(/\s+$/, ''));
+    });
+    while (body.length && !body[0].trim()) body.shift();
+    while (body.length && !body[body.length - 1].trim()) body.pop();
+    let lyrics = body.join('\n');
+    if (M.looksLikeChordsOverLyrics(lyrics)) lyrics = M.chordsOverLyricsToChordPro(lyrics);
+    if (introLines.length) lyrics = introLines.join('\n') + '\n' + lyrics;
+    const s = newSong({ title, lyrics, key: key ? key : '', notes: notes.join('\n'), source: 'usuario', ...extra });
+    if (!s.key) { const first = M.chordsInSong(s.lyrics)[0]; const k = first && M.parseKey(first); if (k) s.key = M.keyName(k, 'american'); }
+    return s;
+  }
+
+  /** Lee un Word o PDF y devuelve los cantos encontrados: [{song, pick, chords}]. Un Word con títulos se separa en un canto por título. */
   async function songsFromFile(buf, name, extra) {
-    const text = (await fileText(buf, name)).replace(/\u00a0/g, ' ').replace(/[\u2028\u2029\v\f]/g, '\n');
-    if (!text.trim()) throw new Error(/\.pdf$/i.test(name || '') ? 'El PDF no tiene texto que se pueda leer (quizá es una foto escaneada).' : 'El documento está vacío.');
-    return parseImportedText(text, name).map((s) => {
-      if (!s.key) { const first = M.chordsInSong(s.lyrics)[0]; const k = first && M.parseKey(first); if (k) s.key = M.keyName(k, 'american'); }
-      return Object.assign(s, extra || {});
+    extra = extra || {};
+    let blocks;
+    if (window.PdfText && PdfText.isPdf(buf)) blocks = (await PdfText.toText(buf)).split('\n').map((t) => ({ t, h: 0, li: false }));
+    else if (Docx.isZip(buf)) blocks = await Docx.toBlocks(buf);
+    else if (/\.doc$/i.test(name || '')) throw new Error('Es un .doc antiguo: ábralo en Word y use «Guardar como» → Documento de Word (.docx).');
+    else throw new Error('El archivo no es un Word (.docx) ni un PDF.');
+    blocks = blocks.flatMap((b) => String(b.t).replace(/\u00a0/g, ' ').replace(/[\u2028\u2029\v\f\r]/g, '\n').split('\n').map((t) => ({ ...b, t })));
+    if (!blocks.some((b) => b.t.trim())) throw new Error(/\.pdf$/i.test(name || '') ? 'El PDF no tiene texto que se pueda leer (quizá es una foto escaneada).' : 'El documento está vacío.');
+    const out = [];
+    const heads = blocks.filter((b) => b.h && b.t.trim());
+    const hasChords = (ls) => ls.some((l) => l.trim() && M.isChordLine(l));
+    if (heads.length >= 2) {
+      // Un canto por cada título del documento
+      const index = blocks.filter((b) => b.li && b.t.trim()).map((b) => b.t.trim());
+      let cur = null; const secs = [];
+      blocks.forEach((b) => { if (b.h && b.t.trim()) { cur = { head: b.t.trim(), lines: [] }; secs.push(cur); } else if (cur && !b.li) cur.lines.push(b.t); });
+      for (const sec of secs) {
+        if (!sec.lines.some((l) => l.trim())) continue;
+        let title = sec.head.replace(/^\s*\d+\s*[.)\-–]\s*/, '');
+        const am = title.match(/\(([^)]+)\)\s*$/);
+        const author = am && !/acordes|tradicional|bis|\d/i.test(am[1]) ? am[1].trim().toLowerCase().replace(/(^|\s)(\p{L})/gu, (x, a, b) => a + b.toUpperCase()) : '';
+        const nh = normTxt(title);
+        const ix = index.find((i) => { const ni = normTxt(i); return ni.length > 3 && nh.startsWith(ni); });
+        title = unshout(ix ? ix.replace(/\s*\([^)]*\)\s*$/, '').trim() : title);
+        const parts = title.split(/\s+[–—-]\s+/);
+        const mom = parts.length > 1 ? momentoOf(parts[0]) : momentoOf(title);
+        if (mom && parts.length > 1 && !/^tradicional$/i.test(parts.slice(1).join(' ').trim())) title = parts.slice(1).join(' – ');
+        else if (mom && parts.length > 1) title = parts[0] + ' (tradicional)';
+        const ch = hasChords(sec.lines);
+        const song = sectionToSong(title, sec.lines, { ...extra, momentos: mom ? [mom] : [], ...(author ? { author } : {}) });
+        out.push({ song, chords: ch, pick: ch || !!mom });
+      }
+    }
+    if (!out.length) {
+      // Un solo canto: la primera línea es el título (si no es de acordes)
+      const lines = blocks.map((b) => b.t);
+      while (lines.length && !lines[0].trim()) lines.shift();
+      let title = (name || 'Canción importada').replace(/\.[^.]+$/, '').replace(/_/g, ' ');
+      if (lines[0] && !M.isChordLine(lines[0]) && lines[0].trim().length < 80) title = unshout(lines.shift().trim());
+      out.push({ song: sectionToSong(title, lines, extra), chords: hasChords(lines), pick: true });
+    }
+    return out;
+  }
+  /** Si hay varios cantos, deja elegir cuáles crear. Devuelve las canciones elegidas. */
+  function pickSongs(cands, single) {
+    if (cands.length === 1) return Promise.resolve([cands[0].song]);
+    return new Promise((resolve) => {
+      const close = modal(`<h2>${single ? 'Elija el canto' : 'Cantos encontrados en el documento'}</h2>
+        <p class="small muted">${single ? 'El documento tiene varios cantos. Elija cuál cargar.' : 'Marque los cantos que quiere crear. Las partes que no son cantos (indicaciones, índice, observaciones) vienen desmarcadas.'}</p>
+        <div class="checks" style="display:grid;grid-template-columns:1fr;gap:6px;max-height:55vh;overflow:auto">${cands.map((c, i) => `<label><input type="${single ? 'radio' : 'checkbox'}" name="pk" value="${i}" ${(single ? i === cands.findIndex((x) => x.pick) : c.pick) ? 'checked' : ''}> <b>${esc(c.song.title)}</b> <span class="small muted">${[c.song.momentos && c.song.momentos[0] ? MOMENTO[c.song.momentos[0]].name : '', c.chords ? 'con acordes' + (c.song.key ? ' · ' + c.song.key : '') : 'sin acordes'].filter(Boolean).map(esc).join(' · ')}</span></label>`).join('')}</div>
+        <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="pkOk">${single ? 'Cargar' : 'Crear cantos'}</button></div>`, (box, cl) => {
+        $('#pkOk', box).onclick = () => { const sel = $$('input[name=pk]:checked', box).map((i) => cands[Number(i.value)].song); cl(); resolve(sel); };
+      });
+      const m = $('#modal'); const prev = m.onclick; m.onclick = (e) => { if (e.target === m || e.target.closest('[data-close]')) resolve([]); prev(e); };
+      void close;
     });
   }
   const isSongFile = (name) => /\.(docx|pdf)$/i.test(name || '');
@@ -892,7 +984,7 @@
       const imported = [];
       for (const file of e.target.files) {
         if (isSongFile(file.name)) {
-          try { for (const song of await songsFromFile(await file.arrayBuffer(), file.name)) imported.push(await saveSong(song)); } catch (err) { toast(file.name + ': ' + err.message); }
+          try { for (const song of await pickSongs(await songsFromFile(await file.arrayBuffer(), file.name))) imported.push(await saveSong(song)); } catch (err) { toast(file.name + ': ' + err.message); }
           continue;
         }
         const text = await file.text();
@@ -1226,9 +1318,10 @@
     $('#dEdit').onclick = () => docModal(d);
     $('#dSong').onclick = async () => {
       try {
-        const songs = await songsFromFile(buf || await getDocFile(d), d.fileName || d.title + '.docx', { tiempos: (d.tiempos || []).slice(), notes: d.notes || '' });
-        if (!songs.length) return toast('No se encontró letra en el documento');
-        if (songs.length === 1 && d.title) songs[0].title = d.title;
+        const cands = await songsFromFile(buf || await getDocFile(d), d.fileName || d.title + '.docx', { tiempos: (d.tiempos || []).slice() });
+        if (cands.length === 1 && d.title) cands[0].song.title = d.title;
+        const songs = await pickSongs(cands);
+        if (!songs.length) return;
         for (const s of songs) await saveSong(s);
         toast(songs.length > 1 ? songs.length + ' cantos creados' : 'Canto creado: revise y guarde');
         location.hash = songs.length > 1 ? '#/biblioteca' : '#/editar/' + songs[0].id;

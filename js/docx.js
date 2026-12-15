@@ -179,20 +179,27 @@
     }
     return s;
   }
-  function blockText(el, out) {
+  function blockText(el, out, styles) {
     for (const c of kids(el)) {
-      if (c.localName === 'p') out.push(textOf(c));
-      else if (c.localName === 'tbl') kids(c, 'tr').forEach((tr) => kids(tr, 'tc').forEach((tc) => blockText(tc, out)));
-      else if (c.localName === 'sdt') { const ct = kid(c, 'sdtContent'); if (ct) blockText(ct, out); }
-      else if (c.localName === 'customXml') blockText(c, out);
+      if (c.localName === 'p') {
+        const pr = kid(c, 'pPr');
+        out.push({ t: textOf(c), h: headingLevel(pr ? val(kid(pr, 'pStyle')) : null, styles), li: !!(pr && kid(pr, 'numPr')) || /^List/i.test((pr && val(kid(pr, 'pStyle'))) || '') });
+      } else if (c.localName === 'tbl') kids(c, 'tr').forEach((tr) => kids(tr, 'tc').forEach((tc) => blockText(tc, out, styles)));
+      else if (c.localName === 'sdt') { const ct = kid(c, 'sdtContent'); if (ct) blockText(ct, out, styles); }
+      else if (c.localName === 'customXml') blockText(c, out, styles);
     }
+  }
+  /** Párrafos del documento: {t: texto, h: nivel de título (0 = normal), li: es viñeta}. */
+  async function toBlocks(buf) {
+    const { zip, td, body } = await openDoc(buf);
+    const styles = styleMap(zip['word/styles.xml'] ? td.decode(await zip['word/styles.xml']()) : '');
+    const out = [];
+    if (body) blockText(body, out, styles);
+    return out;
   }
   /** Texto del documento, una línea por párrafo, conservando espacios (acordes sobre la letra). */
   async function toText(buf) {
-    const { body } = await openDoc(buf);
-    const out = [];
-    if (body) blockText(body, out);
-    return out.join('\n');
+    return (await toBlocks(buf)).map((b) => b.t).join('\n');
   }
 
   /** Convierte un .docx (ArrayBuffer) en HTML. */
@@ -204,5 +211,5 @@
     return { html, hasImages };
   }
 
-  root.Docx = { toHtml, toText, isZip };
+  root.Docx = { toHtml, toText, toBlocks, isZip };
 })(self);
