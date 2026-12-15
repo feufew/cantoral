@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-15T07:37:46.569Z",
+ "updated_at": "2026-12-15T07:38:02.042Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -269,6 +269,13 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-15T07:37:46.569Z"
+  },
+  {
+   "id": "seed-este-es-el-dia-en-que-actuo-el-senor-salmo-117",
+   "kind": "song",
+   "data": null,
+   "deleted": true,
+   "updated_at": "2026-12-15T07:38:02.042Z"
   },
   {
    "id": "seed-padre-nuestro",
