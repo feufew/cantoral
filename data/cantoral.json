@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-15T06:44:08.614Z",
+ "updated_at": "2026-12-15T06:44:42.196Z",
  "items": [
   {
    "id": "059178eb-9c3d-47a5-9059-55a48ae9a12e",
@@ -108,6 +108,25 @@
    },
    "deleted": false,
    "updated_at": "2026-12-14T22:46:31.908Z"
+  },
+  {
+   "id": "951e9219-3187-4b93-bea7-c0723e7b169e",
+   "kind": "doc",
+   "data": {
+    "id": "951e9219-3187-4b93-bea7-c0723e7b169e",
+    "title": "Cantos_Cuarto_Domingo_de_Adviento_con_acordes",
+    "tiempos": [
+     "adviento"
+    ],
+    "notes": "",
+    "fileName": "Cantos_Cuarto_Domingo_de_Adviento_con_acordes.docx",
+    "updatedAt": 1797317079021,
+    "createdAt": 1797317079021,
+    "path": "data/docs/951e9219-3187-4b93-bea7-c0723e7b169e-1797317079021.docx",
+    "size": 42076
+   },
+   "deleted": false,
+   "updated_at": "2026-12-15T06:44:42.196Z"
   },
   {
    "id": "af5cf94a-f9b5-4240-87b5-0d01bd9bc202",
