@@ -243,3 +243,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: .88rem; }
   .view { padding: 0; max-width: none; }
   .print-doc { padding: 0; }
 }
+
+/* Documentos con acordes */
+.docx-paper.lyrics-only .chord-line { display: none; }
+.docx-paper .chord-line { color: #a4161a; }
+

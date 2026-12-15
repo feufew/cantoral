@@ -1091,6 +1091,69 @@
     });
   }
 
+  /* ----- Documentos con acordes: «Letra y acordes» / «Solo letra» y transportar ----- */
+  /** Separa en párrafos propios las líneas cortadas con salto de línea (Mayús+Enter en Word), conservando el formato. */
+  function splitDocLines(root) {
+    $$('p, h1, h2, h3, h4, h5, h6', root).forEach((p) => {
+      for (let guard = 0; guard < 500; guard++) {
+        const tw = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+        let n, hit = null;
+        while ((n = tw.nextNode())) { const i = n.data.indexOf('\n'); if (i >= 0) { hit = [n, i]; break; } }
+        if (!hit) break;
+        const r = document.createRange(); r.setStart(p, 0); r.setEnd(hit[0], hit[1]);
+        const line = p.cloneNode(false); line.appendChild(r.extractContents());
+        if (!line.textContent) line.classList.add('empty');
+        p.parentNode.insertBefore(line, p);
+        hit[0].data = hit[0].data.slice(1);
+      }
+      if (!p.textContent) p.classList.add('empty');
+    });
+  }
+  /** Transporta los acordes de una línea manteniendo, en lo posible, su posición sobre la letra. */
+  function transposeAligned(s, semis, flats) {
+    const lead = s.match(/^\s*/)[0]; let out = lead, debt = 0;
+    s.slice(lead.length).replace(/(\S+)(\s*)/g, (_, tok, sp) => {
+      const core = tok.replace(/^\(|\)$/g, '');
+      let nt = tok;
+      if (M.isChord(core)) nt = tok.replace(core, M.transposeChord(core, semis, flats, /^(Do|Re|Mi|Fa|Sol|La|Si)/.test(core) ? 'latin' : 'american'));
+      if (!sp || /\t/.test(sp)) { out += nt + sp; debt = 0; return ''; }
+      let adj = debt + nt.length - tok.length, n = sp.length;
+      if (adj > 0) { const cut = Math.min(adj, n - 1); n -= cut; adj -= cut; } else if (adj < 0) { n -= adj; adj = 0; }
+      debt = adj; out += nt + ' '.repeat(n);
+      return '';
+    });
+    return out;
+  }
+  /** Si el documento tiene líneas de acordes, muestra los modos y el transportador. */
+  function docChordControls(paper) {
+    splitDocLines(paper);
+    const lines = $$('p, h1, h2, h3, h4, h5, h6', paper).filter((p) => p.textContent.trim() && M.isChordLine(p.textContent));
+    const bar = $('#dChordBar');
+    if (!lines.length || !bar) return;
+    lines.forEach((p) => p.classList.add('chord-line'));
+    const nodes = [];
+    lines.forEach((p) => { const tw = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n; while ((n = tw.nextNode())) nodes.push({ n, orig: n.data }); });
+    const firstChord = lines[0].textContent.trim().split(/\s+/).map((t) => t.replace(/^\(|\)$/g, '')).find((t) => M.isChord(t));
+    const key = M.parseKey(firstChord);
+    const st = { mode: S.settings.docMode || 'chords', semis: 0 };
+    const draw = () => {
+      paper.classList.toggle('lyrics-only', st.mode === 'lyrics');
+      $$('[data-dm]', bar).forEach((b) => b.classList.toggle('on', b.dataset.dm === st.mode));
+      $('#dTr').style.display = st.mode === 'chords' ? '' : 'none';
+      const k = M.transposeKey(key, st.semis);
+      const flats = k ? M.keyPrefersFlats(k.pc, k.minor) : st.semis < 0;
+      nodes.forEach(({ n, orig }) => { n.data = st.semis ? transposeAligned(orig, st.semis, flats) : orig; });
+      const sem = st.semis ? ` (${st.semis > 0 ? '+' : ''}${st.semis})` : '';
+      $('#dKey').innerHTML = k ? `${esc(M.keyName(k, S.settings.notation))}<small>${st.semis ? 'transportado' + esc(sem) : 'original'}</small>` : `${st.semis > 0 ? '+' : ''}${st.semis}<small>semitonos</small>`;
+    };
+    $$('[data-dm]', bar).forEach((b) => { b.onclick = () => { st.mode = b.dataset.dm; S.settings.docMode = st.mode; saveSettings(); draw(); }; });
+    $('#dUp').onclick = () => { st.semis = st.semis >= 11 ? 0 : st.semis + 1; draw(); };
+    $('#dDown').onclick = () => { st.semis = st.semis <= -11 ? 0 : st.semis - 1; draw(); };
+    $('#dOrig').onclick = () => { st.semis = 0; draw(); };
+    bar.hidden = false;
+    draw();
+  }
+
   routes.documento = (parts) => {
     const d = S.docs.find((x) => x.id === parts[0]);
     if (!d) { view().innerHTML = '<div class="empty-state">Documento no encontrado. <a href="#/documentos">Volver a Documentos</a></div>'; return; }
@@ -1103,6 +1166,12 @@
         <button class="btn" id="dFs">⛶ Pantalla completa</button><button class="btn" id="dDl">⬇ Descargar</button>
         <button class="btn editor-only" id="dEdit">Editar</button><button class="btn danger editor-only" id="dDel">Eliminar</button></div>
       ${d.notes ? `<p class="muted" style="white-space:pre-wrap">${esc(d.notes)}</p>` : ''}
+      <div class="toolbar" id="dChordBar" hidden>
+        <div class="grp seg-ctrl" role="group" aria-label="Modo de visualización"><button data-dm="chords">Letra y acordes</button><button data-dm="lyrics">Solo letra</button></div>
+        <div class="grp" id="dTr"><span class="small muted">Transportar</span>
+          <button class="icon-btn small" id="dDown" title="Bajar un semitono">−</button><div class="keybox" id="dKey"></div><button class="icon-btn small" id="dUp" title="Subir un semitono">+</button>
+          <button class="btn small" id="dOrig" title="Volver a la tonalidad original">Original</button></div>
+      </div>
       <div class="docx-stage" id="dStage"><div class="docx-paper" id="dPaper" style="font-size:${z}em"><p style="color:#777">Abriendo documento…</p></div></div>`;
     let buf = null;
     getDocFile(d).then(async (b) => {
@@ -1110,6 +1179,7 @@
       const { html, hasImages } = await Docx.toHtml(b);
       const p = $('#dPaper'); if (!p) return;
       p.innerHTML = (hasImages ? '<p class="doc-note">Este documento tiene imágenes; para verlas use «Descargar».</p>' : '') + (html || '<p style="color:#777">(Documento vacío)</p>');
+      docChordControls(p);
     }).catch((e) => { const p = $('#dPaper'); if (p) p.innerHTML = `<p class="doc-note">${esc(e.message)}</p>`; });
     const zoom = (k) => { S.settings.docZoom = Math.min(2.4, Math.max(0.7, Math.round(((S.settings.docZoom || 1) + k) * 10) / 10)); saveSettings(); $('#dPaper').style.fontSize = S.settings.docZoom + 'em'; };
     $('#zIn').onclick = () => zoom(0.1); $('#zOut').onclick = () => zoom(-0.1);
