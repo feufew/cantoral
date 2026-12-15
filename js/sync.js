@@ -126,13 +126,17 @@
     },
 
     /** El token es válido si tiene permiso de escritura en el repositorio. */
+    /** Devuelve true si sirve; si no, un texto que explica qué le falta al token. */
     async checkKey(token) {
-      if (!token) return false;
+      if (!token) return 'Pegue el token primero.';
+      if (!/^(github_pat_|ghp_)/.test(token)) return 'Eso no parece un token de GitHub: debe empezar con github_pat_. Cópielo otra vez con el botón de copiar.';
       const r = await fetch(GH.repoUrl(), { headers: GH.headers(token), cache: 'no-store' });
-      if (r.status === 401 || r.status === 403 || r.status === 404) return false;
+      if (r.status === 401) return 'GitHub no reconoce el token: está mal copiado, venció o fue borrado. Cree uno nuevo.';
+      if (r.status === 403 || r.status === 404) return 'El token no tiene acceso al repositorio «' + cfg().githubRepo + '». Al crearlo elija «Only select repositories» y marque ese repositorio, y revise que sea de la cuenta ' + cfg().githubUser + '.';
       if (!r.ok) throw await fail(r);
       const j = await r.json();
-      return !!(j.permissions && j.permissions.push);
+      if (j.permissions && !j.permissions.push) return 'El token solo puede leer. Al crearlo, en «Repository permissions» → «Contents» elija «Read and write», y en «Repository access» elija «Only select repositories» → ' + cfg().githubRepo + '.';
+      return true;
     },
   };
 

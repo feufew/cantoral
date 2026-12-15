@@ -1382,7 +1382,11 @@
       const k = $('#sKey').value.trim();
       try {
         const ok = await Cloud.checkKey(k);
-        if (!ok) return toast(gh ? 'Token no válido o sin permiso de escritura en el repositorio' : 'Clave incorrecta');
+        if (ok !== true) {
+          const why = typeof ok === 'string' ? ok : (gh ? 'Token no válido o sin permiso de escritura en el repositorio.' : 'Clave incorrecta.');
+          modal(`<h2>${gh ? 'El token no sirve todavía' : 'Clave incorrecta'}</h2><p>${esc(why)}</p>${gh ? '<p class="small muted">Puede crear un token nuevo en github.com → foto → Settings → Developer settings → Personal access tokens → Fine-grained tokens.</p>' : ''}<div class="row" style="justify-content:flex-end"><button class="btn primary" data-close>Entendido</button></div>`);
+          return;
+        }
         Sync.editKey = k; await DB.setKV('editKey', k); toast((gh ? 'Token' : 'Clave') + ' correcto: sus cambios se publicarán'); Sync.flush();
       } catch (e) { toast('No se pudo comprobar: ' + e.message); }
     };
