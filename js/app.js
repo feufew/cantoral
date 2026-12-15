@@ -1251,33 +1251,60 @@
     return out;
   }
   /** Si el documento tiene líneas de acordes, muestra los modos y el transportador. */
-  function docChordControls(paper) {
-    splitDocLines(paper);
-    const lines = $$('p, h1, h2, h3, h4, h5, h6', paper).filter((p) => p.textContent.trim() && M.isChordLine(p.textContent));
-    const bar = $('#dChordBar');
-    if (!lines.length || !bar) return;
+  const docBarHtml = () => `<div class="grp seg-ctrl" role="group" aria-label="Modo de visualización"><button data-dm="chords">Letra y acordes</button><button data-dm="lyrics">Solo letra</button></div>
+        <div class="grp" data-tr><span class="small muted">Transportar</span>
+          <button class="icon-btn small" data-a="down" title="Bajar un semitono">−</button><div class="keybox" data-a="key"></div><button class="icon-btn small" data-a="up" title="Subir un semitono">+</button>
+          <button class="btn small" data-a="orig" title="Volver a la tonalidad original">Original</button></div>`;
+  /** Conecta una barra (modo + transportar) con las líneas de acordes de un canto. */
+  function wireDocBar(bar, lines, intros) {
     lines.forEach((p) => p.classList.add('chord-line'));
     const nodes = [];
-    lines.forEach((p) => { const tw = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n; while ((n = tw.nextNode())) nodes.push({ n, orig: n.data }); });
+    const collect = (p, intro) => { const tw = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n; while ((n = tw.nextNode())) nodes.push({ n, orig: n.data, intro }); };
+    lines.forEach((p) => collect(p, false)); (intros || []).forEach((p) => collect(p, true));
     const firstChord = lines[0].textContent.trim().split(/\s+/).map((t) => t.replace(/^\(|\)$/g, '')).find((t) => M.isChord(t));
     const key = M.parseKey(firstChord);
     const st = { mode: S.settings.docMode || 'chords', semis: 0 };
+    const q = (a) => bar.querySelector(`[data-a="${a}"]`);
     const draw = () => {
-      paper.classList.toggle('lyrics-only', st.mode === 'lyrics');
+      lines.forEach((p) => { p.hidden = st.mode === 'lyrics'; });
       $$('[data-dm]', bar).forEach((b) => b.classList.toggle('on', b.dataset.dm === st.mode));
-      $('#dTr').style.display = st.mode === 'chords' ? '' : 'none';
+      bar.querySelector('[data-tr]').style.display = st.mode === 'chords' ? '' : 'none';
       const k = M.transposeKey(key, st.semis);
       const flats = k ? M.keyPrefersFlats(k.pc, k.minor) : st.semis < 0;
-      nodes.forEach(({ n, orig }) => { n.data = st.semis ? transposeAligned(orig, st.semis, flats) : orig; });
+      nodes.forEach(({ n, orig, intro }) => {
+        if (!st.semis) { n.data = orig; return; }
+        if (!intro) { n.data = transposeAligned(orig, st.semis, flats); return; }
+        // Línea «Introducción: G – D – Em – C • Acompañamiento…»: solo los acordes antes de «•» o «|»
+        const cut = orig.search(/[•|]/); const a = cut < 0 ? orig : orig.slice(0, cut); const b = cut < 0 ? '' : orig.slice(cut);
+        n.data = a.replace(/(^|[\s:–—-])([A-G][^\s–—,;.]*)/g, (m, pre, tok) => pre + (M.isChord(tok) ? M.transposeChord(tok, st.semis, flats, 'american') : tok)) + b;
+      });
       const sem = st.semis ? ` (${st.semis > 0 ? '+' : ''}${st.semis})` : '';
-      $('#dKey').innerHTML = k ? `${esc(M.keyName(k, S.settings.notation))}<small>${st.semis ? 'transportado' + esc(sem) : 'original'}</small>` : `${st.semis > 0 ? '+' : ''}${st.semis}<small>semitonos</small>`;
+      q('key').innerHTML = k ? `${esc(M.keyName(k, S.settings.notation))}<small>${st.semis ? 'transportado' + esc(sem) : 'original'}</small>` : `${st.semis > 0 ? '+' : ''}${st.semis}<small>semitonos</small>`;
     };
-    $$('[data-dm]', bar).forEach((b) => { b.onclick = () => { st.mode = b.dataset.dm; S.settings.docMode = st.mode; saveSettings(); draw(); }; });
-    $('#dUp').onclick = () => { st.semis = st.semis >= 11 ? 0 : st.semis + 1; draw(); };
-    $('#dDown').onclick = () => { st.semis = st.semis <= -11 ? 0 : st.semis - 1; draw(); };
-    $('#dOrig').onclick = () => { st.semis = 0; draw(); };
-    bar.hidden = false;
+    $$('[data-dm]', bar).forEach((b) => { b.onclick = () => { st.mode = b.dataset.dm; draw(); }; });
+    q('up').onclick = () => { st.semis = st.semis >= 11 ? 0 : st.semis + 1; draw(); };
+    q('down').onclick = () => { st.semis = st.semis <= -11 ? 0 : st.semis - 1; draw(); };
+    q('orig').onclick = () => { st.semis = 0; draw(); };
     draw();
+  }
+  /** Si el documento tiene acordes, pone «Letra y acordes / Solo letra» y el transportador: uno arriba de cada canto (cada título del documento). */
+  function docChordControls(paper) {
+    splitDocLines(paper);
+    const secs = []; let cur = { head: null, els: [] }; secs.push(cur);
+    $$('p, h1, h2, h3, h4, h5, h6', paper).forEach((el) => {
+      if (/^H[1-6]$/.test(el.tagName) && el.textContent.trim()) { cur = { head: el, els: [] }; secs.push(cur); } else cur.els.push(el);
+    });
+    const songs = secs.map((s) => ({ ...s,
+      lines: s.els.filter((p) => p.textContent.trim() && M.isChordLine(p.textContent)),
+      intros: s.els.filter((p) => /^\s*introducci[oó]n\s*:/i.test(p.textContent)) })).filter((s) => s.lines.length);
+    if (!songs.length) return;
+    const gbar = $('#dChordBar');
+    if (songs.length === 1 && gbar) { gbar.innerHTML = docBarHtml(); gbar.hidden = false; wireDocBar(gbar, songs[0].lines, songs[0].intros); return; }
+    songs.forEach((s) => {
+      const bar = document.createElement('div'); bar.className = 'toolbar doc-song-bar'; bar.innerHTML = docBarHtml();
+      if (s.head) s.head.after(bar); else paper.prepend(bar);
+      wireDocBar(bar, s.lines, s.intros);
+    });
   }
 
   routes.documento = (parts) => {
@@ -1292,12 +1319,7 @@
         <button class="btn" id="dFs">⛶ Pantalla completa</button><button class="btn" id="dDl">⬇ Descargar</button>
         <button class="btn primary editor-only" id="dSong" title="Crea un canto con esta letra y acordes, con transportador y «Solo letra»">♪ Convertir en canto</button><button class="btn editor-only" id="dEdit">Editar</button><button class="btn danger editor-only" id="dDel">Eliminar</button></div>
       ${d.notes ? `<p class="muted" style="white-space:pre-wrap">${esc(d.notes)}</p>` : ''}
-      <div class="toolbar" id="dChordBar" hidden>
-        <div class="grp seg-ctrl" role="group" aria-label="Modo de visualización"><button data-dm="chords">Letra y acordes</button><button data-dm="lyrics">Solo letra</button></div>
-        <div class="grp" id="dTr"><span class="small muted">Transportar</span>
-          <button class="icon-btn small" id="dDown" title="Bajar un semitono">−</button><div class="keybox" id="dKey"></div><button class="icon-btn small" id="dUp" title="Subir un semitono">+</button>
-          <button class="btn small" id="dOrig" title="Volver a la tonalidad original">Original</button></div>
-      </div>
+      <div class="toolbar" id="dChordBar" hidden></div>
       <div class="docx-stage" id="dStage"><div class="docx-paper" id="dPaper" style="font-size:${z}em"><p style="color:#777">Abriendo documento…</p></div></div>`;
     let buf = null;
     getDocFile(d).then(async (b) => {

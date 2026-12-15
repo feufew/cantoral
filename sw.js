@@ -1,5 +1,5 @@
 ﻿// Service worker: permite instalar el Cantoral y usarlo sin conexión (cuando se sirve por http(s)).
-const CACHE = 'cantoral-v13';
+const CACHE = 'cantoral-v14';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/config.js', 'js/music.js', 'js/calendar.js', 'js/seed.js', 'js/db.js', 'js/docx.js', 'js/pdftext.js', 'js/sync.js', 'js/app.js',
   'manifest.webmanifest', 'icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });

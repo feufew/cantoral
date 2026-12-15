@@ -248,3 +248,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: .88rem; }
 .docx-paper.lyrics-only .chord-line { display: none; }
 .docx-paper .chord-line { color: #a4161a; }
 
+/* Barra de cada canto dentro de un documento */
+.docx-paper .doc-song-bar { position: static; margin: 6px 0 14px; font-family: system-ui, 'Segoe UI', sans-serif; font-size: 14px; white-space: normal; color: var(--text); }
+.docx-paper .doc-song-bar .keybox { color: var(--chord); }
+@media print { .doc-song-bar { display: none !important; } }
+
