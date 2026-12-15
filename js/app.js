@@ -594,7 +594,26 @@
   }
 
   /* ---------- Vista de canción ---------- */
+  /** ¿El texto tiene acordes en su propia línea, encima de la letra (como se pegó)? */
+  const isRawChords = (src) => String(src || '').split('\n').some((l) => l.trim() && !l.includes('[') && M.isChordLine(l));
   function renderLyrics(src, o) {
+    if (isRawChords(src)) {
+      // Se muestra tal cual se escribió: letra de ancho fijo, acordes en su línea
+      const shift = o.semis - o.capo;
+      let html = '', chorus = false;
+      String(src).replace(/\r\n?/g, '\n').replace(/ /g, ' ').split('\n').forEach((l) => {
+        const t = l.trim();
+        if (/^\{\s*(soc|start_of_chorus)\b/i.test(t)) { chorus = true; const m = t.match(/:\s*([^}]*)\}/); if (m && m[1].trim()) html += `<div class="ln section">${esc(m[1].trim())}</div>`; return; }
+        if (/^\{\s*(eoc|end_of_chorus)\b/i.test(t)) { chorus = false; return; }
+        if (/^\{.*\}$/.test(t)) { html += renderLyrics(t, o); return; }
+        if (!t) { html += '<div class="ln empty"></div>'; return; }
+        const cls = 'ln raw' + (chorus ? ' chorus' : '');
+        if (!l.includes('[') && M.isChordLine(l)) { if (o.mode !== 'lyrics') html += `<div class="${cls} ch-line">${esc(M.transposeChordLine(l.replace(/\s+$/, ''), shift, o.flats))}</div>`; return; }
+        if (l.includes('[')) { html += renderLyrics(l, o); return; }
+        html += o.mode === 'lyrics' ? `<div class="ln${chorus ? ' chorus' : ''}">${esc(t.replace(/\s{2,}/g, ' '))}</div>` : `<div class="${cls}">${esc(l.replace(/\s+$/, ''))}</div>`;
+      });
+      return html;
+    }
     const parsed = M.parseChordPro(src);
     let html = '';
     const shift = o.semis - o.capo;
@@ -745,7 +764,7 @@
     view().innerHTML = `
       <div class="row"><h1 style="margin:0">${isNew ? 'Nueva canción' : 'Editar canción'}</h1><span class="spacer"></span>
         ${isNew ? '' : `<a class="btn" href="#/cancion/${s.id}">Cancelar</a>`}<button class="btn primary" id="save">Guardar</button></div>
-      <p class="muted small">Escriba los acordes entre corchetes justo antes de la sílaba donde cambian: <code>[G]Hoy venimos [D]ante Ti</code>. También puede pegar el formato tradicional (acordes en una línea, letra debajo) y pulsar «Convertir».</p>
+      <p class="muted small">Pegue o escriba el canto <b>tal cual</b>: cada línea de acordes encima de su letra, con espacios para ubicarlos sobre la sílaba. Se guarda y se muestra exactamente así, y se puede transportar y ver en «Solo letra». (También acepta acordes entre corchetes: <code>[G]Hoy venimos [D]ante Ti</code>.)</p>
       <div class="editor">
         <div>
           <fieldset><legend>Datos principales</legend><div class="grid2">
@@ -759,7 +778,7 @@
             <label class="field" style="grid-column:1/-1">Enlace del canto (YouTube, Spotify…)<input type="url" id="eLink" value="${esc(s.link || '')}" placeholder="https://www.youtube.com/watch?v=…" inputmode="url" autocomplete="off"></label>
           </div></fieldset>
           <fieldset><legend>Letra y acordes (ChordPro)</legend>
-            <div class="row" style="margin-bottom:8px"><label class="btn small primary" title="Llena la letra y los acordes desde un archivo">📄 Cargar desde Word o PDF<input type="file" id="eFile" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></label><button class="btn small" id="conv">Convertir acordes sobre la letra → ChordPro</button>
+            <div class="row" style="margin-bottom:8px"><label class="btn small primary" title="Llena la letra y los acordes desde un archivo">📄 Cargar desde Word o PDF<input type="file" id="eFile" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></label><button class="btn small" id="conv" title="Opcional: pone cada acorde entre corchetes dentro de la letra">Acordes dentro de la letra [G]</button>
             <button class="btn small" id="trDown">Transponer texto −1</button><button class="btn small" id="trUp">Transponer texto +1</button>
             <button class="btn small" id="insChorus">Insertar coro</button></div>
             <textarea class="lyrics" id="eLyrics" spellcheck="false">${esc(s.lyrics)}</textarea></fieldset>
@@ -798,13 +817,19 @@
         pv(); toast(M.chordsInSong(song.lyrics).length ? 'Listo: revise la letra y los acordes, luego pulse Guardar' : 'Se cargó la letra, pero no se encontraron acordes');
       } catch (err) { toast(err.message); }
     };
+    ta.addEventListener('paste', (e) => {
+      const t = e.clipboardData && e.clipboardData.getData('text/plain'); if (!t) return;
+      e.preventDefault();
+      ta.setRangeText(t.replace(/\r\n?/g, '\n').replace(/[\u00a0\u2007\u202f]/g, ' ').replace(/[\u200b\ufeff]/g, ''), ta.selectionStart, ta.selectionEnd, 'end');
+      pv();
+    });
     $('#conv').onclick = () => { ta.value = M.chordsOverLyricsToChordPro(ta.value); pv(); toast('Convertido a ChordPro'); };
     const tr = (n) => { const k = M.parseKey($('#eKey').value); const nk = M.transposeKey(k, n); const flats = nk ? M.keyPrefersFlats(nk.pc, nk.minor) : n < 0; ta.value = M.transposeChordPro(ta.value, n, flats); if (nk) $('#eKey').value = M.keyName(nk, 'american'); pv(); };
     $('#trUp').onclick = () => tr(1); $('#trDown').onclick = () => tr(-1);
     $('#insChorus').onclick = () => { const p = ta.selectionStart; ta.setRangeText('{soc: Coro}\n\n{eoc}\n', p, ta.selectionEnd, 'end'); pv(); ta.focus(); };
     if (!s.lyrics) {
       // Si se pega texto con acordes sobre la letra, ofrecer conversión automática
-      ta.addEventListener('paste', () => setTimeout(() => { if (M.looksLikeChordsOverLyrics(ta.value) && confirm('El texto parece tener los acordes sobre la letra. ¿Convertir a ChordPro para que la transposición funcione?')) { ta.value = M.chordsOverLyricsToChordPro(ta.value); pv(); } }, 0));
+      // (se pega tal cual: los acordes quedan en su línea, encima de la letra)
     }
     $('#save').onclick = async () => {
       const title = $('#eTitle').value.trim();
@@ -816,7 +841,7 @@
       Object.assign(s, {
         title, author: $('#eAuthor').value.trim(), composer: $('#eComposer').value.trim(), key,
         rhythm: $('#eRhythm').value.trim(), link,
-        capo: Number($('#eCapo').value) || 0, instruments: list($('#eInst').value), lyrics: ta.value.replace(/\s+$/, ''),
+        capo: Number($('#eCapo').value) || 0, instruments: list($('#eInst').value), lyrics: ta.value.replace(/\u00a0/g, ' ').replace(/\s+$/, ''),
         tiempos: $$('input[name=tiempo]:checked').map((i) => i.value), momentos: $$('input[name=momento]:checked').map((i) => i.value),
         celebraciones: $('#eCeleb').value.split(';').map((x) => x.trim()).filter(Boolean), tags: list($('#eTags').value),
         source: $('#eSource').value, sourceUrl: $('#eUrl').value.trim(), notes: $('#eNotes').value.trim(),
@@ -841,7 +866,7 @@
         if (first && !M.isChordLine(first) && !/\[/.test(first) && first.length < 80) { title = first.trim(); body = lines.slice(1).join('\n').trim(); }
       }
       if (!title) title = (filename || 'Canción importada').replace(/\.[^.]+$/, '');
-      if (M.looksLikeChordsOverLyrics(body)) body = M.chordsOverLyricsToChordPro(body);
+      body = body.replace(/\u00a0/g, ' ');
       return newSong({ title, lyrics: body, author: meta.lyricist || meta.artist || '', composer: meta.composer || '', key: meta.key && M.parseKey(meta.key) ? meta.key : '', capo: Number(meta.capo) || 0, bpm: Number(meta.tempo) || 80, timeSignature: meta.time || '4/4', source: 'usuario' });
     }).filter(Boolean);
   }
@@ -891,7 +916,6 @@
     while (body.length && !body[0].trim()) body.shift();
     while (body.length && !body[body.length - 1].trim()) body.pop();
     let lyrics = body.join('\n');
-    if (M.looksLikeChordsOverLyrics(lyrics)) lyrics = M.chordsOverLyricsToChordPro(lyrics);
     if (introLines.length) lyrics = introLines.join('\n') + '\n' + lyrics;
     const s = newSong({ title, lyrics, key: key ? key : '', notes: notes.join('\n'), source: 'usuario', ...extra });
     if (!s.key) { const first = M.chordsInSong(s.lyrics)[0]; const k = first && M.parseKey(first); if (k) s.key = M.keyName(k, 'american'); }

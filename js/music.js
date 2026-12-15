@@ -158,7 +158,7 @@
 
   /** Texto sin acordes (para proyección y búsqueda). */
   function lyricsOnly(src) {
-    const { lines } = parseChordPro(src);
+    const { lines } = parseChordPro(String(src || '').split('\n').filter((l) => l.includes('[') || !isChordLine(l)).join('\n'));
     const out = [];
     lines.forEach((l) => {
       if (l.type === 'empty') { if (out.length && out[out.length - 1] !== '') out.push(''); }
@@ -175,15 +175,36 @@
   /** Todos los acordes de una canción, en orden de aparición y sin repetir. */
   function chordsInSong(src) {
     const set = [];
-    parseChordPro(src).lines.forEach((l) => {
-      if (l.type === 'lyrics') l.segments.forEach((s) => { if (s.chord && isChord(s.chord) && !set.includes(s.chord)) set.push(s.chord); });
+    const add = (c) => { if (c && isChord(c) && !set.includes(c)) set.push(c); };
+    String(src || '').replace(/\r\n?/g, '\n').split('\n').forEach((line) => {
+      if (line.includes('[')) parseChordPro(line).lines.forEach((l) => { if (l.type === 'lyrics') l.segments.forEach((s) => add(s.chord)); });
+      else if (isChordLine(line)) line.trim().split(/\s+/).forEach((t) => add(t.replace(/^\(|\)$/g, '')));
     });
     return set;
   }
 
-  /** Transpone todo un texto ChordPro (devuelve el nuevo texto). */
+  /** Transpone una línea de acordes (acordes sobre la letra) sin mover los acordes de su lugar sobre la sílaba. */
+  function transposeChordLine(s, semis, flats) {
+    if (!semis) return s;
+    const lead = s.match(/^\s*/)[0]; let out = lead, debt = 0;
+    s.slice(lead.length).replace(/(\S+)(\s*)/g, (_, tok, sp) => {
+      const core = tok.replace(/^\(|\)$/g, '');
+      let nt = tok;
+      if (isChord(core)) nt = tok.replace(core, transposeChord(core, semis, flats, /^(Do|Re|Mi|Fa|Sol|La|Si)/.test(core) ? 'latin' : 'american'));
+      if (!sp || /\t/.test(sp)) { out += nt + sp; debt = 0; return ''; }
+      let adj = debt + nt.length - tok.length, n = sp.length;
+      if (adj > 0) { const cut = Math.min(adj, n - 1); n -= cut; adj -= cut; } else if (adj < 0) { n -= adj; adj = 0; }
+      debt = adj; out += nt + ' '.repeat(n);
+      return '';
+    });
+    return out;
+  }
+
+  /** Transpone todo un texto (ChordPro con [acordes] y también líneas de acordes sobre la letra). */
   function transposeChordPro(src, semis, flats, notation) {
-    return String(src || '').replace(/\[([^\]]*)\]/g, (all, c) => '[' + transposeChord(c, semis, flats, notation) + ']');
+    return String(src || '').split('\n').map((line) => (!line.includes('[') && isChordLine(line))
+      ? transposeChordLine(line, semis, flats)
+      : line.replace(/\[([^\]]*)\]/g, (all, c) => '[' + transposeChord(c, semis, flats, notation) + ']')).join('\n');
   }
 
   /** ¿La línea contiene solo acordes (formato "acordes sobre la letra")? */
@@ -404,7 +425,7 @@
     SHARP, FLAT, LATIN_SHARP, LATIN_FLAT, TUNINGS,
     mod12, parseNote, parseChord, isChord, keyPrefersFlats, noteName, chordToString,
     transposeChord, parseKey, keyName, keyLongName, transposeKey,
-    parseChordPro, lyricsOnly, chordsInSong, transposeChordPro, isChordLine,
+    parseChordPro, lyricsOnly, chordsInSong, transposeChordPro, transposeChordLine, isChordLine,
     chordsOverLyricsToChordPro, looksLikeChordsOverLyrics,
     chordIntervals, chordPitchClasses, findVoicing, normalize,
   };
