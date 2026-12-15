@@ -899,7 +899,8 @@
   }
 
   /** Lee un Word o PDF y devuelve los cantos encontrados: [{song, pick, chords}]. Un Word con títulos se separa en un canto por título. */
-  async function songsFromFile(buf, name, extra) {
+  async function songsFromFile(buf, name, extra, edits) {
+    edits = edits || {};
     extra = extra || {};
     let blocks;
     if (window.PdfText && PdfText.isPdf(buf)) blocks = (await PdfText.toText(buf)).split('\n').map((t) => ({ t, h: 0, li: false }));
@@ -923,6 +924,7 @@
       for (const sec of secs) {
         if (!sec.lines.some((l) => l.trim())) continue;
         const ref = normTxt(sec.name || sec.head);
+        if (edits[ref] != null) sec.lines = String(edits[ref]).split('\n');
         if (sec.name) {
           // «1. CANTO DE ENTRADA» + «La Virgen de Guadalupe»
           const mom = momentoOf(sec.head.replace(/^\s*\d+\s*[.)]\s*/, ''));
@@ -947,7 +949,7 @@
     }
     if (!out.length) {
       // Un solo canto: la primera línea es el título (si no es de acordes)
-      const lines = blocks.map((b) => b.t);
+      const lines = edits['*'] != null ? String(edits['*']).split('\n') : blocks.map((b) => b.t);
       while (lines.length && !lines[0].trim()) lines.shift();
       let title = (name || 'Canción importada').replace(/\.[^.]+$/, '').replace(/_/g, ' ');
       if (lines[0] && !M.isChordLine(lines[0]) && lines[0].trim().length < 80) title = unshout(lines.shift().trim());
@@ -1229,6 +1231,7 @@
         if (isNew && !buf) return msg('Elija el archivo de Word.');
         if (!title) return msg('Escriba un título.');
         d.title = title; d.tiempos = $$('input[name=dT]:checked', box).map((i) => i.value); d.notes = $('#dNotes', box).value.trim();
+        if (buf && !isNew && d.edits) delete d.edits; // archivo nuevo: los cantos se leen otra vez del Word
         await saveDoc(d, buf); close();
         toast(isNew ? 'Documento subido' : 'Documento guardado');
         if (location.hash === '#/documento/' + d.id) route(); else location.hash = '#/documento/' + d.id;
@@ -1308,8 +1311,21 @@
     draw();
   }
   /** Pone arriba de cada canto del documento su barra: «Letra y acordes / Solo letra», transportar y «Editar canto». */
-  function docChordControls(paper, onEdit) {
+  /** Convierte el texto editado de un canto en párrafos del documento (acordes en su línea, encima de la letra). */
+  function docEditedEls(text) {
+    return String(text).split('\n').map((l) => {
+      const p = document.createElement('p'); p.className = 'doc-edited';
+      const t = l.trim();
+      if (!t) { p.classList.add('empty'); return p; }
+      if (M.isChordLine(l) || (t.length < 45 && LABEL_RE.test(t))) { const b = document.createElement('b'); b.textContent = l; p.appendChild(b); }
+      else p.textContent = l;
+      return p;
+    });
+  }
+  /** Pone arriba de cada canto del documento su barra: «Letra y acordes / Solo letra», transportar y «Editar canto» (se edita ahí mismo). */
+  function docChordControls(paper, d) {
     splitDocLines(paper);
+    const edits = d.edits || {};
     const domBold = (el) => { const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n, any = false; while ((n = tw.nextNode())) { if (!n.data.trim()) continue; any = true; if (!n.parentElement.closest('b,strong')) return false; } return any; };
     const secs = []; let cur = { head: null, name: null, els: [] }; secs.push(cur);
     $$('p, h1, h2, h3, h4, h5, h6', paper).forEach((el) => {
@@ -1318,28 +1334,61 @@
       else if (cur.head && !cur.name && !isH && !cur.els.some((x) => x.textContent.trim()) && isSongName(t, domBold(el))) cur.name = el;
       else cur.els.push(el);
     });
-    const marked = secs.filter((s) => s.head && s.els.some((x) => x.textContent.trim()));
-    const withInfo = (s) => ({ ...s,
-      lines: s.els.filter((p) => p.textContent.trim() && M.isChordLine(p.textContent)),
-      intros: s.els.filter((p) => /^\s*introducci[oó]n\s*:/i.test(p.textContent)) });
-    const gbar = $('#dChordBar');
-    if (marked.length < 2) {
-      // Un solo canto: una barra arriba del documento
-      const all = withInfo({ head: null, name: null, els: $$('p, h1, h2, h3, h4, h5, h6', paper) });
-      if (!gbar) return;
-      gbar.innerHTML = docBarHtml(all.lines.length > 0); gbar.hidden = false;
-      if (all.lines.length) wireDocBar(gbar, all.lines, all.intros);
-      gbar.querySelector('[data-a="edit"]').onclick = () => onEdit && onEdit('*');
-      return;
-    }
-    marked.map(withInfo).forEach((s) => {
-      const isSong = s.lines.length || momentoOf(s.head.textContent.replace(/^\s*\d+\s*[.)]\s*/, '').split(/\s+[–—-]\s+/)[0]) || s.name;
-      if (!isSong) return;
-      const bar = document.createElement('div'); bar.className = 'toolbar doc-song-bar'; bar.innerHTML = docBarHtml(s.lines.length > 0);
-      (s.name || s.head).after(bar);
-      if (s.lines.length) wireDocBar(bar, s.lines, s.intros);
-      bar.querySelector('[data-a="edit"]').onclick = () => onEdit && onEdit(normTxt((s.name || s.head).textContent));
+    let marked = secs.filter((s) => s.head && s.els.some((x) => x.textContent.trim()));
+    const single = marked.length < 2;
+    if (single) marked = [{ head: null, name: null, els: $$('p, h1, h2, h3, h4, h5, h6', paper) }];
+    marked.forEach((s) => {
+      s.ref = single ? '*' : normTxt((s.name || s.head).textContent);
+      // Si Erwin editó este canto, se muestra su versión en lugar de la del archivo
+      if (edits[s.ref] != null) {
+        const neu = docEditedEls(edits[s.ref]);
+        const first = s.els[0];
+        if (first) first.before(...neu); else (s.name || s.head).after(...neu);
+        s.els.forEach((x) => x.remove());
+        s.els = neu; s.edited = true;
+      }
+      s.lines = s.els.filter((p) => p.textContent.trim() && M.isChordLine(p.textContent));
+      s.intros = s.els.filter((p) => /^\s*introducci[oó]n\s*:/i.test(p.textContent));
     });
+    const gbar = $('#dChordBar');
+    marked.forEach((s) => {
+      if (!single && !(s.lines.length || s.name || s.edited || momentoOf(s.head.textContent.replace(/^\s*\d+\s*[.)]\s*/, '').split(/\s+[–—-]\s+/)[0]))) return;
+      let bar;
+      if (single) { if (!gbar) return; bar = gbar; bar.hidden = false; }
+      else { bar = document.createElement('div'); bar.className = 'toolbar doc-song-bar'; (s.name || s.head).after(bar); }
+      bar.innerHTML = docBarHtml(s.lines.length > 0) + (s.edited ? '<span class="small muted doc-edited-tag">✎ Editado</span>' : '');
+      if (s.lines.length) wireDocBar(bar, s.lines, s.intros);
+      bar.querySelector('[data-a="edit"]').onclick = () => openDocEditor(d, s, bar);
+      if (S.docFocus === s.ref) { S.docFocus = null; setTimeout(() => bar.scrollIntoView({ block: 'center' }), 50); }
+    });
+  }
+  /** Editor del canto dentro del mismo documento. */
+  function openDocEditor(d, s, bar) {
+    if (!guardEditor()) return;
+    const o = bar.querySelector('[data-a="orig"]'); if (o) o.click();
+    const d0 = bar.querySelector('[data-dm="chords"]'); if (d0) d0.click();
+    const prev = s.els.map((x) => x.hidden);
+    const lines = s.els.map((x) => x.textContent);
+    while (lines.length && !lines[0].trim()) lines.shift();
+    while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+    const box = document.createElement('div'); box.className = 'doc-edit';
+    box.innerHTML = `<p class="small"><b>Editando este canto.</b> Escriba cada línea de acordes encima de su letra y use espacios para ponerlos sobre la sílaba. Los cambios se ven en todos los dispositivos; el archivo de Word original no se modifica.</p>
+      <textarea spellcheck="false" aria-label="Letra y acordes del canto"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn small" data-e="cancel">Cancelar</button>${s.edited ? '<button class="btn small danger" data-e="reset" title="Volver al texto del archivo de Word">Restaurar original</button>' : ''}<span class="spacer"></span><button class="btn small primary" data-e="save">Guardar cambios</button></div>`;
+    const ta = box.querySelector('textarea'); ta.value = lines.join('\n');
+    ta.rows = Math.min(40, Math.max(8, lines.length + 2));
+    s.els.forEach((x) => { x.hidden = true; }); bar.hidden = true;
+    bar.after(box); ta.focus();
+    const store = async (txt) => {
+      const nd = { ...d, edits: { ...(d.edits || {}) } };
+      if (txt == null) delete nd.edits[s.ref]; else nd.edits[s.ref] = txt;
+      if (!Object.keys(nd.edits).length) delete nd.edits;
+      await saveDoc(nd, null);
+      S.docFocus = s.ref; route();
+    };
+    box.querySelector('[data-e="cancel"]').onclick = () => { box.remove(); s.els.forEach((x, i) => { x.hidden = prev[i]; }); bar.hidden = false; };
+    box.querySelector('[data-e="save"]').onclick = async () => { const t = ta.value.replace(/\s+$/, ''); if (!t.trim()) return toast('El canto no puede quedar vacío'); await store(t); toast('Canto guardado en el documento'); };
+    const r = box.querySelector('[data-e="reset"]'); if (r) r.onclick = async () => { if (confirm('¿Volver al texto original del archivo de Word? Se perderán los cambios hechos aquí.')) { await store(null); toast('Se restauró el original'); } };
   }
 
   routes.documento = (parts) => {
@@ -1362,21 +1411,7 @@
       const { html, hasImages } = await Docx.toHtml(b);
       const p = $('#dPaper'); if (!p) return;
       p.innerHTML = (hasImages ? '<p class="doc-note">Este documento tiene imágenes; para verlas use «Descargar».</p>' : '') + (html || '<p style="color:#777">(Documento vacío)</p>');
-      docChordControls(p, async (ref) => {
-        try {
-          const cands = await songsFromFile(buf, d.fileName || d.title + '.docx', { tiempos: (d.tiempos || []).slice() });
-          const cand = ref === '*' ? cands[0] : cands.find((x) => x.ref === ref);
-          if (!cand) return toast('No se pudo encontrar este canto en el documento');
-          const docRef = d.id + '|' + cand.ref;
-          if (ref === '*' && d.title) cand.song.title = d.title;
-          const ex = S.songs.find((s) => s.docRef === docRef) || S.songs.find((s) => !s.docRef && !String(s.id).startsWith('seed-') && normTxt(s.title) === normTxt(cand.song.title));
-          if (ex) { location.hash = '#/editar/' + ex.id; return; }
-          cand.song.docRef = docRef;
-          await saveSong(cand.song);
-          toast('Canto agregado a la biblioteca: revíselo y pulse Guardar');
-          location.hash = '#/editar/' + cand.song.id;
-        } catch (e) { toast(e.message); }
-      });
+      docChordControls(p, d);
     }).catch((e) => { const p = $('#dPaper'); if (p) p.innerHTML = `<p class="doc-note">${esc(e.message)}</p>`; });
     const zoom = (k) => { S.settings.docZoom = Math.min(2.4, Math.max(0.7, Math.round(((S.settings.docZoom || 1) + k) * 10) / 10)); saveSettings(); $('#dPaper').style.fontSize = S.settings.docZoom + 'em'; };
     $('#zIn').onclick = () => zoom(0.1); $('#zOut').onclick = () => zoom(-0.1);
@@ -1389,7 +1424,7 @@
     $('#dEdit').onclick = () => docModal(d);
     $('#dSong').onclick = async () => {
       try {
-        const cands = await songsFromFile(buf || await getDocFile(d), d.fileName || d.title + '.docx', { tiempos: (d.tiempos || []).slice() });
+        const cands = await songsFromFile(buf || await getDocFile(d), d.fileName || d.title + '.docx', { tiempos: (d.tiempos || []).slice() }, d.edits);
         if (cands.length === 1 && d.title) cands[0].song.title = d.title;
         cands.forEach((x) => { x.song.docRef = d.id + '|' + x.ref; });
         const songs = await pickSongs(cands);

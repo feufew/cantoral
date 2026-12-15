@@ -255,3 +255,9 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: .88rem; }
 
 .role-coro .doc-song-bar:not(:has([data-tr])), .role-coro #dChordBar:not(:has([data-tr])) { display: none !important; }
 
+/* Editar un canto dentro del documento */
+.docx-paper .doc-edited { font-family: Consolas, 'Courier New', monospace; margin: 0; }
+.docx-paper .doc-edit { margin: 6px 0 14px; padding: 12px; border: 2px solid var(--accent); border-radius: 12px; background: #fffdf6; font-family: system-ui, 'Segoe UI', sans-serif; font-size: 14px; white-space: normal; color: #222; }
+.docx-paper .doc-edit textarea { width: 100%; box-sizing: border-box; font-family: Consolas, 'Courier New', monospace; font-size: 15px; line-height: 1.45; white-space: pre; overflow-x: auto; color: #111; background: #fff; border: 1px solid #ccc; border-radius: 8px; padding: 10px; tab-size: 4; }
+.doc-edited-tag { margin-left: auto; }
+
