@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-14T22:46:31.908Z",
+ "updated_at": "2026-12-15T06:44:08.614Z",
  "items": [
   {
    "id": "059178eb-9c3d-47a5-9059-55a48ae9a12e",
@@ -108,6 +108,13 @@
    },
    "deleted": false,
    "updated_at": "2026-12-14T22:46:31.908Z"
+  },
+  {
+   "id": "af5cf94a-f9b5-4240-87b5-0d01bd9bc202",
+   "kind": "doc",
+   "data": null,
+   "deleted": true,
+   "updated_at": "2026-12-15T06:44:08.614Z"
   },
   {
    "id": "seed-aleluya-aclamacion-al-evangelio",
