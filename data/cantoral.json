@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-15T07:36:20.397Z",
+ "updated_at": "2026-12-15T07:37:22.374Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -257,6 +257,13 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-14T05:47:10.665Z"
+  },
+  {
+   "id": "seed-cristo-se-hizo-obediente",
+   "kind": "song",
+   "data": null,
+   "deleted": true,
+   "updated_at": "2026-12-15T07:37:22.374Z"
   },
   {
    "id": "seed-dios-te-salve-maria",
