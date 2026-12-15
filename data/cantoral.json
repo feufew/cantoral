@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-15T07:40:08.484Z",
+ "updated_at": "2026-12-15T07:40:13.329Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -257,6 +257,13 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-14T05:46:32.400Z"
+  },
+  {
+   "id": "seed-perdon-oh-dios-mio",
+   "kind": "song",
+   "data": null,
+   "deleted": true,
+   "updated_at": "2026-12-15T07:40:13.329Z"
   },
   {
    "id": "seed-perdona-a-tu-pueblo-senor",
