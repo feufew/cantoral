@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-16T00:35:07.437Z",
+ "updated_at": "2026-12-16T00:42:34.362Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -155,11 +155,18 @@
     "favorite": false,
     "prefs": null,
     "createdAt": 1797380701264,
-    "updatedAt": 1797381306423,
-    "link": "https://www.youtube.com/watch?v=UuIrt1z3Wsw"
+    "updatedAt": 1797381750538,
+    "link": "https://www.youtube.com/watch?v=UuIrt1z3Wsw",
+    "audio": {
+     "path": "data/audio/cbdcabc3-141c-4aaf-8270-e2c808670f63-1797381750520.mp3",
+     "name": "VEN SEÑOR - Canto de Adviento (Entrada Comunión) Sinaí.mp3",
+     "size": 1811757,
+     "type": "audio/mpeg",
+     "updatedAt": 1797381750520
+    }
    },
    "deleted": false,
-   "updated_at": "2026-12-16T00:35:07.437Z"
+   "updated_at": "2026-12-16T00:42:34.362Z"
   },
   {
    "id": "d67780ea-420f-478a-8d3a-a2de8db99a17",
