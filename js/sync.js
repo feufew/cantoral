@@ -112,7 +112,7 @@
     /** Sube (o reemplaza) un archivo binario, por ejemplo un documento de Word. */
     async putFile(path, b64, token) {
       const sha = await GH.fileSha(path, token);
-      const body = { message: 'Cantoral: documento ' + path.split('/').pop(), content: b64, branch: GH.branch() };
+      const body = { message: 'Cantoral: archivo ' + path.split('/').pop(), content: b64, branch: GH.branch() };
       if (sha) body.sha = sha;
       const r = await fetch(`${GH.repoUrl()}/contents/${path}`, { method: 'PUT', headers: GH.headers(token, { 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
       if (!r.ok) throw await fail(r);

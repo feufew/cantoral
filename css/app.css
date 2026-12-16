@@ -297,3 +297,11 @@ body.has-player main { padding-bottom: 300px; }
   .player-dock.spotify.tall iframe { height: 232px; }
 }
 @media print { .player-dock { display: none; } }
+
+/* Reproductor del audio propio */
+.player-dock.audio { padding-bottom: 8px; }
+.player-dock.audio audio { display: block; width: calc(100% - 16px); margin: 0 8px; }
+.player-dock.audio .pd-msg { margin: 0 12px 6px; }
+.player-dock select { padding: 3px 4px; font-size: 13px; border-radius: 8px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
+.audio-field audio { width: 100%; margin: 8px 0 4px; }
+body.has-player main { padding-bottom: 300px; }

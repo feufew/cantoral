@@ -85,6 +85,41 @@
     }
     return null;
   }
+  /** Audio del canto: de este dispositivo o descargado de GitHub (y guardado para escucharlo sin internet). */
+  async function getAudioUrl(s) {
+    const a = s.audio; if (!a) throw new Error('Este canto no tiene audio');
+    let f = await DB.getKV('audiofile:' + s.id, null);
+    if (!(f && f.buf && f.path === a.path)) {
+      if (!(isRepoPath(a.path) && Cloud.enabled() && Cloud.supportsFiles())) throw new Error('El audio no está en este dispositivo.');
+      if (!navigator.onLine) throw new Error('Sin conexión: el audio se descargará cuando haya internet.');
+      const r = await fetch(Cloud.fileUrl(a.path), { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status === 404 ? 'El audio todavía se está publicando. Intente de nuevo en unos minutos.' : 'No se pudo descargar el audio (' + r.status + ')');
+      f = { path: a.path, buf: await r.arrayBuffer(), type: a.type };
+      await DB.setKV('audiofile:' + s.id, f);
+    }
+    if (S.audioUrl) URL.revokeObjectURL(S.audioUrl);
+    S.audioUrl = URL.createObjectURL(new Blob([f.buf], { type: a.type || 'audio/mpeg' }));
+    return S.audioUrl;
+  }
+  /** Reproductor propio (sin anuncios), fijo abajo: sigue sonando mientras se lee la letra. Con velocidad para ensayar. */
+  async function openAudio(s) {
+    let dock = $('#playerDock');
+    if (!dock) { dock = document.createElement('div'); dock.id = 'playerDock'; dock.setAttribute('role', 'region'); dock.setAttribute('aria-label', 'Reproductor'); document.body.appendChild(dock); }
+    dock.className = 'player-dock audio';
+    dock.innerHTML = `<div class="pd-head"><span class="pd-title">🎵 ${esc(s.title)}</span>
+        <select id="pdRate" title="Velocidad" aria-label="Velocidad"><option value="0.75">0,75×</option><option value="0.9">0,9×</option><option value="1" selected>1×</option><option value="1.1">1,1×</option><option value="1.25">1,25×</option></select>
+        <button class="icon-btn small" id="pdClose" title="Cerrar el reproductor">✕</button></div>
+      <p class="small muted pd-msg">Cargando audio…</p><audio controls preload="auto"></audio>`;
+    document.body.classList.add('has-player');
+    const au = dock.querySelector('audio');
+    $('#pdClose').onclick = () => { au.pause(); dock.remove(); document.body.classList.remove('has-player'); };
+    $('#pdRate').onchange = (e) => { au.playbackRate = Number(e.target.value); };
+    try {
+      au.src = await getAudioUrl(s);
+      dock.querySelector('.pd-msg').remove();
+      au.play().catch(() => {});
+    } catch (e) { dock.querySelector('.pd-msg').textContent = e.message; au.hidden = true; }
+  }
   /** Reproductor fijo abajo de la pantalla: sigue sonando mientras se lee la letra o se pasa a otro canto. */
   function openPlayer(s) {
     const link = cleanLink(s.link); const em = mediaEmbed(link); if (!em) return;
@@ -145,21 +180,22 @@
   const isEditor = () => S.user === EDITOR;
   function guardEditor() { if (isEditor()) return true; toast('Solo el usuario «' + EDITOR + '» puede hacer cambios'); return false; }
 
-  async function saveSong(s, touch = true) {
+  async function saveSong(s, touch = true, extra) {
     if (!guardEditor()) return s;
     if (touch) s.updatedAt = Date.now();
     indexSong(s);
     await DB.put('songs', clean(s));
     if (!S.byId.has(s.id)) S.songs.push(s);
     S.byId.set(s.id, s);
-    Sync.queue('song', s.id, clean(s));
+    Sync.queue('song', s.id, clean(s), extra);
     return s;
   }
   async function deleteSong(id) {
     if (!guardEditor()) return;
-    await DB.del('songs', id);
+    const old = S.byId.get(id);
+    await DB.del('songs', id); await DB.del('kv', 'audiofile:' + id);
     S.songs = S.songs.filter((s) => s.id !== id); S.byId.delete(id);
-    Sync.queue('song', id, null);
+    Sync.queue('song', id, null, { oldPath: old && old.audio && isRepoPath(old.audio.path) ? old.audio.path : null });
     for (const sl of S.setlists) {
       const before = sl.items.length; sl.items = sl.items.filter((i) => i.songId !== id);
       if (sl.items.length !== before) { await DB.put('setlists', sl); Sync.queue('setlist', sl.id, sl); }
@@ -246,7 +282,7 @@
       if (!Cloud.enabled()) return;
       const prev = this.outbox[id];
       const it = { id, kind, data: data || {}, deleted: !data };
-      if (kind === 'doc') {
+      if (kind === 'doc' || kind === 'song') {
         it.upload = !!data && (!!(extra && extra.upload) || !!(prev && prev.upload));
         const olds = [].concat((prev && prev.oldPaths) || [], extra && extra.oldPath ? [extra.oldPath] : []);
         if (olds.length) it.oldPaths = olds;
@@ -281,7 +317,12 @@
               }
             }
           }
-          if (it.kind === 'doc' && Cloud.supportsFiles()) for (const p of it.oldPaths || []) if (p !== (data && data.path)) await Cloud.deleteFile(p, this.editKey).catch(() => {});
+          if (it.kind === 'song' && !it.deleted && it.upload && !it.uploaded && data.audio && isRepoPath(data.audio.path) && Cloud.supportsFiles()) {
+            const f = await DB.getKV('audiofile:' + it.id, null);
+            if (f && f.buf && f.path === data.audio.path) { await Cloud.putFile(data.audio.path, Cloud.b64(f.buf), this.editKey); it.uploaded = true; }
+          }
+          const keepPath = data && (data.path || (data.audio && data.audio.path));
+          if ((it.kind === 'doc' || it.kind === 'song') && Cloud.supportsFiles()) for (const p of it.oldPaths || []) if (p !== keepPath) await Cloud.deleteFile(p, this.editKey).catch(() => {});
           send.push({ id: it.id, kind: it.kind, data: it.deleted ? {} : data, deleted: it.deleted });
         }
         await Cloud.push(send, this.editKey);
@@ -310,7 +351,7 @@
         for (const r of rows) {
           if (this.outbox[r.id]) continue; // hay un cambio local más nuevo pendiente de subir
           if (r.kind === 'song') {
-            if (r.deleted) { if (S.byId.has(r.id)) { await DB.del('songs', r.id); S.songs = S.songs.filter((s) => s.id !== r.id); S.byId.delete(r.id); changed = true; } continue; }
+            if (r.deleted) { if (S.byId.has(r.id)) { await DB.del('songs', r.id); await DB.del('kv', 'audiofile:' + r.id); S.songs = S.songs.filter((s) => s.id !== r.id); S.byId.delete(r.id); changed = true; } continue; }
             const cur = S.byId.get(r.id);
             if (cur && cur.updatedAt === r.data.updatedAt && cur.lyrics === r.data.lyrics && cur.title === r.data.title) continue;
             const s = indexSong(Object.assign({}, r.data));
@@ -704,6 +745,7 @@
         <div style="flex:1;min-width:240px"><h1>${esc(s.title)}</h1>
           <div class="muted">${[s.author && 'Letra: ' + s.author, s.composer && 'Música: ' + s.composer].filter(Boolean).map(esc).join(' · ')}</div></div>
         <div class="row">
+          ${s.audio ? '<button class="btn primary" id="audBtn" title="Escuchar el audio del canto, sin anuncios">🎵 Escuchar audio</button>' : ''}
           ${mediaEmbed(cleanLink(s.link)) ? `<button class="btn primary" id="playBtn" title="Escuchar el canto aquí mismo, mientras lee la letra">🎧 Escuchar aquí</button>` : ''}
           ${cleanLink(s.link) ? `<a class="btn ${mediaEmbed(cleanLink(s.link)) ? '' : 'primary'}" href="${esc(cleanLink(s.link))}" target="_blank" rel="noopener noreferrer">${esc(linkLabel(cleanLink(s.link)))}</a>` : ''}
           <button class="icon-btn" id="favBtn" title="Favorito (solo en este dispositivo)">${isFav(s.id) ? '★' : '☆'}</button>
@@ -756,6 +798,7 @@
     $('#fsBtn').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else if (stage.requestFullscreen) stage.requestFullscreen().catch(() => toast('Pantalla completa no disponible')); else toast('Pantalla completa no disponible en este navegador'); };
     $('#favBtn').onclick = async (e) => { const on = await toggleFav(s.id); e.target.textContent = on ? '★' : '☆'; toast(on ? 'Añadida a favoritos' : 'Quitada de favoritos'); };
     if ($('#playBtn')) $('#playBtn').onclick = () => openPlayer(s);
+    if ($('#audBtn')) $('#audBtn').onclick = () => openAudio(s);
     $('#addSet').onclick = () => addToSetlistModal(s, st.semis);
     $('#moreBtn').onclick = () => songMenu(s, st);
     S.cleanup.push(() => { if (document.fullscreenElement) document.exitFullscreen(); });
@@ -822,7 +865,11 @@
             <label class="field">Ritmo<input type="text" id="eRhythm" value="${esc(s.rhythm)}" placeholder="Balada, vals, marcha…"></label>
             <label class="field">Capo recomendado<input type="number" id="eCapo" value="${esc(s.capo)}" min="0" max="11"></label>
             <label class="field">Instrumentos sugeridos<input type="text" id="eInst" value="${esc((s.instruments || []).join(', '))}" placeholder="guitarra, piano, órgano"></label>
-            <label class="field" style="grid-column:1/-1">Enlace del canto (YouTube, Spotify…)<input type="url" id="eLink" value="${esc(s.link || '')}" placeholder="https://www.youtube.com/watch?v=…" inputmode="url" autocomplete="off"></label>
+            <div class="field audio-field" style="grid-column:1/-1">Audio del canto
+              <div class="row"><label class="btn small primary">🎵 Subir audio (MP3)<input type="file" id="eAudio" accept="audio/*,.mp3,.m4a,.aac,.ogg,.oga,.opus,.wav,.weba" hidden></label>
+                <span class="small muted" id="eAudioInfo"></span><span class="spacer"></span><button class="btn small danger" id="eAudioDel" type="button" hidden>Quitar audio</button></div>
+              <audio id="eAudioPrev" controls preload="none" hidden></audio>
+              <span class="small muted">Se escucha dentro del canto, sin anuncios, y le llega al coro. Suba solo audios propios o con permiso (por ejemplo, la grabación del ensayo).</span></div>
           </div></fieldset>
           <fieldset><legend>Letra y acordes (ChordPro)</legend>
             <div class="row" style="margin-bottom:8px"><label class="btn small primary" title="Word, PDF, LibreOffice, RTF, página web o texto">📄 Cargar desde archivo<input type="file" id="eFile" accept=".docx,.pdf,.odt,.rtf,.html,.htm,.txt,.md,.cho,.chordpro,.crd,.pro,text/plain,text/html,application/pdf,application/rtf,application/vnd.oasis.opendocument.text,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></label><button class="btn small" id="conv" title="Opcional: pone cada acorde entre corchetes dentro de la letra">Acordes dentro de la letra [G]</button>
@@ -868,6 +915,28 @@
       } catch (err) { toast(err.message); }
     };
     TalCual.attach(ta, pv);
+    // Audio del canto
+    const aud = { pending: null, url: null };
+    const showAud = () => {
+      const has = aud.pending ? aud.pending !== 'remove' : !!s.audio;
+      const info = aud.pending && aud.pending !== 'remove' ? aud.pending : has ? s.audio : null;
+      $('#eAudioInfo').textContent = info ? '♪ ' + info.name + ' · ' + fmtSize(info.size || (info.buf && info.buf.byteLength) || 0) + (aud.pending && aud.pending !== 'remove' ? ' (se guarda al pulsar Guardar)' : '') : aud.pending === 'remove' ? 'Se quitará al guardar' : 'Sin audio';
+      $('#eAudioDel').hidden = !has;
+      const pr = $('#eAudioPrev');
+      if (aud.pending && aud.pending.buf) { if (aud.url) URL.revokeObjectURL(aud.url); aud.url = URL.createObjectURL(new Blob([aud.pending.buf], { type: aud.pending.type })); pr.src = aud.url; pr.hidden = false; }
+      else if (!has) { pr.removeAttribute('src'); pr.hidden = true; }
+      else if (!pr.src) getAudioUrl(s).then((u) => { pr.src = u; pr.hidden = false; }).catch(() => {});
+    };
+    S.cleanup.push(() => { if (aud.url) URL.revokeObjectURL(aud.url); });
+    $('#eAudio').onchange = async (e) => {
+      const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+      if (!/^audio\//.test(file.type) && !/\.(mp3|m4a|aac|ogg|oga|opus|wav|weba)$/i.test(file.name)) return toast('Ese archivo no es un audio. Use un MP3 o M4A.');
+      if (file.size > 15 * 1024 * 1024) return toast('El audio pesa ' + fmtSize(file.size) + '. El máximo es 15 MB: use un MP3 más liviano (128 kbps).');
+      aud.pending = { buf: await file.arrayBuffer(), name: file.name, type: file.type || 'audio/mpeg' };
+      showAud(); toast('Audio listo: pulse Guardar');
+    };
+    $('#eAudioDel').onclick = () => { aud.pending = s.audio ? 'remove' : null; showAud(); };
+    showAud();
     $('#conv').onclick = () => { ta.value = M.chordsOverLyricsToChordPro(ta.value); pv(); toast('Convertido a ChordPro'); };
     const tr = (n) => { const k = M.parseKey($('#eKey').value); const nk = M.transposeKey(k, n); const flats = nk ? M.keyPrefersFlats(nk.pc, nk.minor) : n < 0; ta.value = M.transposeChordPro(ta.value, n, flats); if (nk) $('#eKey').value = M.keyName(nk, 'american'); pv(); };
     $('#trUp').onclick = () => tr(1); $('#trDown').onclick = () => tr(-1);
@@ -881,18 +950,28 @@
       if (!title) { toast('El título es obligatorio'); $('#eTitle').focus(); return; }
       const key = $('#eKey').value.trim();
       if (key && !M.parseKey(key)) { toast('Tonalidad no válida (ej.: G, Em, Sol, Mim)'); $('#eKey').focus(); return; }
-      const link = cleanLink($('#eLink').value);
-      if ($('#eLink').value.trim() && !link) { toast('El enlace no es válido. Copie la dirección completa, por ejemplo https://youtu.be/…'); $('#eLink').focus(); return; }
       Object.assign(s, {
         title, author: $('#eAuthor').value.trim(), composer: $('#eComposer').value.trim(), key,
-        rhythm: $('#eRhythm').value.trim(), link,
+        rhythm: $('#eRhythm').value.trim(),
         capo: Number($('#eCapo').value) || 0, instruments: list($('#eInst').value), lyrics: ta.value.replace(/\u00a0/g, ' ').replace(/\s+$/, ''),
         tiempos: $$('input[name=tiempo]:checked').map((i) => i.value), momentos: $$('input[name=momento]:checked').map((i) => i.value),
         celebraciones: $('#eCeleb').value.split(';').map((x) => x.trim()).filter(Boolean), tags: list($('#eTags').value),
         source: $('#eSource').value, sourceUrl: $('#eUrl').value.trim(), notes: $('#eNotes').value.trim(),
       });
-      await saveSong(s);
-      toast('Canción guardada');
+      let extra;
+      if (aud.pending === 'remove' && s.audio) {
+        extra = { oldPath: isRepoPath(s.audio.path) ? s.audio.path : null };
+        await DB.del('kv', 'audiofile:' + s.id); s.audio = null;
+      } else if (aud.pending && aud.pending.buf) {
+        const now = Date.now(); const p = aud.pending;
+        const ext = (p.name.match(/\.([a-z0-9]{2,5})$/i) || [, 'mp3'])[1].toLowerCase();
+        const path = Cloud.enabled() && Cloud.supportsFiles() ? `data/audio/${s.id}-${now}.${ext}` : 'local-' + now;
+        extra = { upload: true, oldPath: s.audio && isRepoPath(s.audio.path) ? s.audio.path : null };
+        await DB.setKV('audiofile:' + s.id, { path, buf: p.buf, type: p.type });
+        s.audio = { path, name: p.name, size: p.buf.byteLength, type: p.type, updatedAt: now };
+      }
+      await saveSong(s, true, extra);
+      toast(extra && extra.upload && Cloud.enabled() ? 'Canción guardada · el audio se está subiendo' : 'Canción guardada');
       location.hash = '#/cancion/' + s.id;
     };
   };
