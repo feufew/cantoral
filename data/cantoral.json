@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-16T00:42:34.362Z",
+ "updated_at": "2026-12-16T00:50:45.623Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -272,6 +272,52 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-15T07:38:02.042Z"
+  },
+  {
+   "id": "seed-gloria-a-dios-en-el-cielo",
+   "kind": "song",
+   "data": {
+    "id": "seed-gloria-a-dios-en-el-cielo",
+    "title": "Gloria a Dios en el cielo",
+    "lyrics": "Sol        Lam Sim Gloria a Dios en el cielo Lam   Re\ny en la tierra paz\n                                                                Sol  LamRe7  Sol\na los hombres que a - ma el Señor\n                                                                   Sol    DoSol\nPor tu inmensa gloria te alabamos,\nRe                     Sol\nte bendecimos, te adoramos, Sim   Do    La7Re te glorificamos, te damos gracias.\nSol\nSeñor, Dios, rey celestial,\n                  DoSol Dios Padre todopoderoso, Re    Sol\nSeñor hijo único Jesucristo, Sim\nSeñor Dios, cordero de Dios, Do     La7Re\nHijo del Padre.\n\nSol\nTú que quitas el pecado del mundo,\n              DoSol ten piedad de nosotros,\nRe\ntú que quitas el pecado del mundo,\n                 Sol atiende nuestra súplica. Sim\nTú que estás sentado a la derecha del Padre,\n      Do      La7Re ten piedad de nosotros.\nSol\nPorque sólo tú eres santo,\n       DoSol sólo tú Señor,\nRe                        Sol\nsólo tú altísimo, Jesucristo,\nSim\ncon el Espíritu Santo\n     Do         La7Re\nen la gloria de Dios Padre. DoSimLamSol\nA – A – A - MÉN.",
+    "author": "Ordinario de la Misa",
+    "composer": "Melodía libre",
+    "tiempos": [
+     "navidad",
+     "ordinario",
+     "pascua",
+     "pentecostes",
+     "solemnidades",
+     "fiestas"
+    ],
+    "celebraciones": [],
+    "momentos": [
+     "gloria"
+    ],
+    "key": "G",
+    "chordsNote": "",
+    "rhythm": "Alegre",
+    "timeSignature": "4/4",
+    "bpm": 96,
+    "capo": 0,
+    "instruments": [
+     "guitarra",
+     "piano"
+    ],
+    "notes": "Texto del Ordinario de la Misa (Misal Romano, edición en español). Verifique la redacción con el Misal aprobado por su Conferencia Episcopal. Acordes: armonización sugerida por el Cantoral (editable). No se canta en Adviento ni en Cuaresma (salvo solemnidades y fiestas).",
+    "tags": [
+     "ordinario de la misa",
+     "alabanza"
+    ],
+    "source": "texto-liturgico",
+    "sourceUrl": "",
+    "favorite": false,
+    "prefs": null,
+    "createdAt": 1797288491793,
+    "updatedAt": 1797382244581
+   },
+   "deleted": false,
+   "updated_at": "2026-12-16T00:50:45.623Z"
   },
   {
    "id": "seed-honor-y-gloria-a-ti-senor-jesus-aclamacion-de-cuaresma",
