@@ -825,7 +825,7 @@
             <div class="row" style="margin-bottom:8px"><label class="btn small primary" title="Word, PDF, LibreOffice, RTF, página web o texto">📄 Cargar desde archivo<input type="file" id="eFile" accept=".docx,.pdf,.odt,.rtf,.html,.htm,.txt,.md,.cho,.chordpro,.crd,.pro,text/plain,text/html,application/pdf,application/rtf,application/vnd.oasis.opendocument.text,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></label><button class="btn small" id="conv" title="Opcional: pone cada acorde entre corchetes dentro de la letra">Acordes dentro de la letra [G]</button>
             <button class="btn small" id="trDown">Transponer texto −1</button><button class="btn small" id="trUp">Transponer texto +1</button>
             <button class="btn small" id="insChorus">Insertar coro</button></div>
-            <textarea class="lyrics" id="eLyrics" spellcheck="false" wrap="off">${esc(s.lyrics)}</textarea></fieldset>
+            <textarea class="lyrics" id="eLyrics" spellcheck="false" wrap="off">${esc(isRawChords(s.lyrics) ? M.fixMixedLines(s.lyrics) : s.lyrics)}</textarea></fieldset>
           <fieldset><legend>Tiempo litúrgico</legend><div class="checks">${checks(TIEMPOS, s.tiempos, 'tiempo')}</div></fieldset>
           <fieldset><legend>Momento de la celebración</legend><div class="checks">${checks(MOMENTOS, s.momentos, 'momento')}</div></fieldset>
           <fieldset><legend>Clasificación adicional</legend><div class="grid2">
@@ -1564,7 +1564,7 @@
     box.innerHTML = `<p class="small"><b>Editando este canto.</b> Escriba cada línea de acordes encima de su letra y use espacios para ponerlos sobre la sílaba. Los cambios se ven en todos los dispositivos; el archivo de Word original no se modifica.</p>
       <textarea spellcheck="false" aria-label="Letra y acordes del canto"></textarea>
       <div class="row" style="margin-top:8px"><button class="btn small" data-e="cancel">Cancelar</button>${s.edited ? '<button class="btn small danger" data-e="reset" title="Volver al texto del archivo de Word">Restaurar original</button>' : ''}<span class="spacer"></span><button class="btn small primary" data-e="save">Guardar cambios</button></div>`;
-    const ta = box.querySelector('textarea'); ta.value = lines.join('\n'); TalCual.attach(ta);
+    const ta = box.querySelector('textarea'); ta.value = M.fixMixedLines(lines.join('\n')); TalCual.attach(ta);
     ta.rows = Math.min(40, Math.max(8, lines.length + 2));
     s.els.forEach((x) => { x.hidden = true; }); bar.hidden = true;
     bar.after(box); ta.focus();
