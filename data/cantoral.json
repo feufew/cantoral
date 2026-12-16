@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-16T00:27:20.962Z",
+ "updated_at": "2026-12-16T00:27:29.886Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -85,40 +85,9 @@
   {
    "id": "802789ba-a00e-4c28-8395-57c298ae7006",
    "kind": "song",
-   "data": {
-    "id": "802789ba-a00e-4c28-8395-57c298ae7006",
-    "title": "Estamos en la espera",
-    "lyrics": "Estamos en la espera\nde la luz de un nuevo sol,\nvamos llenos de esperanza\nansiando al Salvador.\n\n\nVen, Señor, ven, ven ya,\nven no tardes más.\nVen, Jesús, ven, ven ya,\na traer la libertad.\n\n\nPreparemos el camino\ncon entrega y con amor,\npara recibir al Niño\nque traerá la salvación.\n\n\nVen, Señor, ven, ven ya,\nven no tardes más.\nVen, Jesús, ven, ven ya,\na traer la libertad.\n\n\nEl Señor está muy cerca\ny Él nos dará la paz;\nEmmanuel, Dios con nosotros,\nTe esperamos, ven ya.\n\n\nVen, Señor, ven, ven ya,\nven no tardes más.\nVen, Jesús, ven, ven ya,\na traer la libertad.",
-    "author": "Anónimo",
-    "composer": "",
-    "tiempos": [
-     "adviento"
-    ],
-    "celebraciones": [],
-    "momentos": [
-     "entrada"
-    ],
-    "key": "Re",
-    "chordsNote": "",
-    "rhythm": "Balada",
-    "timeSignature": "4/4",
-    "bpm": 80,
-    "capo": 0,
-    "instruments": [
-     "Guitarra",
-     "piano"
-    ],
-    "notes": "",
-    "tags": [],
-    "source": "usuario",
-    "sourceUrl": "",
-    "favorite": false,
-    "prefs": null,
-    "createdAt": 1797227423956,
-    "updatedAt": 1797227654661
-   },
-   "deleted": false,
-   "updated_at": "2026-12-14T05:54:15.839Z"
+   "data": null,
+   "deleted": true,
+   "updated_at": "2026-12-16T00:27:29.886Z"
   },
   {
    "id": "8de481fb-3e49-4eb2-98d0-531c4b5ca592",
