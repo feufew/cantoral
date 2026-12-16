@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-15T23:48:30.568Z",
+ "updated_at": "2026-12-16T00:27:20.962Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -155,6 +155,42 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-15T06:44:08.614Z"
+  },
+  {
+   "id": "cbdcabc3-141c-4aaf-8270-e2c808670f63",
+   "kind": "song",
+   "data": {
+    "id": "cbdcabc3-141c-4aaf-8270-e2c808670f63",
+    "title": "VEN SEÑOR",
+    "lyrics": "   Do     Fa       Do\n1. Estamos en la espera\n      Sol             Do\nde la luz de un nuevo sol\n             Fa     Do\nvamos llenos de esperanza\n   Rem      Sol  Do\nansiando al salvador.\n\nSol        Do\nVen Señor, ven, ven ya\nSol           Do\nven no tardes más\nSol        Do\nVen Jesus, ven, ven ya\n    Rem    Sol  Do\na traer la libertad.\n\n   Do        Fa    Do\n2. Preparemos el camino\n      Sol          Do\ncon entrega y con amor\n         Fa     Do\npara recibir al niño\n       Rem    Sol  Do\nque traerá la salvación.\n\nVen Señor, ven, ven ya…\n\n   Do       Fa     Do\n3. El Señor está muy cerca\n      Sol        Do\ny Él nos dará la paz\n              Fa   Do\nEmmanuel Dios con nosotros\n      Rem Sol  Do\nte esperamos ven ya.\n\nSol        Do\nVen Señor, ven, ven ya\nSol           Do\nven no tardes más\nSol        Do\nVen Jesus, ven, ven ya\n    Rem    Sol  Do\na traer la libertad.",
+    "author": "Jesus Peralta Jaquez",
+    "composer": "",
+    "tiempos": [
+     "adviento"
+    ],
+    "celebraciones": [],
+    "momentos": [
+     "entrada"
+    ],
+    "key": "Do",
+    "chordsNote": "",
+    "rhythm": "",
+    "timeSignature": "4/4",
+    "bpm": 80,
+    "capo": 0,
+    "instruments": [],
+    "notes": "",
+    "tags": [],
+    "source": "usuario",
+    "sourceUrl": "",
+    "favorite": false,
+    "prefs": null,
+    "createdAt": 1797380701264,
+    "updatedAt": 1797380839961,
+    "link": ""
+   },
+   "deleted": false,
+   "updated_at": "2026-12-16T00:27:20.962Z"
   },
   {
    "id": "d67780ea-420f-478a-8d3a-a2de8db99a17",
