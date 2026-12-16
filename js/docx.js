@@ -123,7 +123,7 @@
     const pr = kid(p, 'pPr');
     const styleId = pr ? val(kid(pr, 'pStyle')) : null;
     const jc = pr ? val(kid(pr, 'jc')) : null;
-    const list = pr && kid(pr, 'numPr');
+    const list = pr && (kid(pr, 'numPr') || (/^List/i.test(styleId || '') && /bullet|number|vi[ñn]eta/i.test(styleId + ' ' + (styles[styleId] || ''))) ? (kid(pr, 'numPr') || p) : null);
     const level = headingLevel(styleId, styles);
     const align = { center: 'center', right: 'right', end: 'right', both: 'justify', distribute: 'justify' }[jc];
     const body = inlineHtml(p);
@@ -213,5 +213,5 @@
     return { html, hasImages };
   }
 
-  root.Docx = { toHtml, toText, toBlocks, isZip };
+  root.Docx = { toHtml, toText, toBlocks, isZip, readZip };
 })(self);

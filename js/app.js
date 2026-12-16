@@ -792,7 +792,7 @@
             <label class="field" style="grid-column:1/-1">Enlace del canto (YouTube, Spotify…)<input type="url" id="eLink" value="${esc(s.link || '')}" placeholder="https://www.youtube.com/watch?v=…" inputmode="url" autocomplete="off"></label>
           </div></fieldset>
           <fieldset><legend>Letra y acordes (ChordPro)</legend>
-            <div class="row" style="margin-bottom:8px"><label class="btn small primary" title="Llena la letra y los acordes desde un archivo">📄 Cargar desde Word o PDF<input type="file" id="eFile" accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></label><button class="btn small" id="conv" title="Opcional: pone cada acorde entre corchetes dentro de la letra">Acordes dentro de la letra [G]</button>
+            <div class="row" style="margin-bottom:8px"><label class="btn small primary" title="Word, PDF, LibreOffice, RTF, página web o texto">📄 Cargar desde archivo<input type="file" id="eFile" accept=".docx,.pdf,.odt,.rtf,.html,.htm,.txt,.md,.cho,.chordpro,.crd,.pro,text/plain,text/html,application/pdf,application/rtf,application/vnd.oasis.opendocument.text,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></label><button class="btn small" id="conv" title="Opcional: pone cada acorde entre corchetes dentro de la letra">Acordes dentro de la letra [G]</button>
             <button class="btn small" id="trDown">Transponer texto −1</button><button class="btn small" id="trUp">Transponer texto +1</button>
             <button class="btn small" id="insChorus">Insertar coro</button></div>
             <textarea class="lyrics" id="eLyrics" spellcheck="false" wrap="off">${esc(s.lyrics)}</textarea></fieldset>
@@ -832,12 +832,7 @@
         pv(); toast(M.chordsInSong(song.lyrics).length ? 'Listo: revise la letra y los acordes, luego pulse Guardar' : 'Se cargó la letra, pero no se encontraron acordes');
       } catch (err) { toast(err.message); }
     };
-    ta.addEventListener('paste', (e) => {
-      const t = e.clipboardData && e.clipboardData.getData('text/plain'); if (!t) return;
-      e.preventDefault();
-      ta.setRangeText(t.replace(/\r\n?/g, '\n').replace(/[\u00a0\u2007\u202f]/g, ' ').replace(/[\u200b\ufeff]/g, ''), ta.selectionStart, ta.selectionEnd, 'end');
-      pv();
-    });
+    TalCual.attach(ta, pv);
     $('#conv').onclick = () => { ta.value = M.chordsOverLyricsToChordPro(ta.value); pv(); toast('Convertido a ChordPro'); };
     const tr = (n) => { const k = M.parseKey($('#eKey').value); const nk = M.transposeKey(k, n); const flats = nk ? M.keyPrefersFlats(nk.pc, nk.minor) : n < 0; ta.value = M.transposeChordPro(ta.value, n, flats); if (nk) $('#eKey').value = M.keyName(nk, 'american'); pv(); };
     $('#trUp').onclick = () => tr(1); $('#trDown').onclick = () => tr(-1);
@@ -937,15 +932,49 @@
     return s;
   }
 
+  const domBold = (el) => { const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n, any = false; while ((n = tw.nextNode())) { if (!n.data.trim()) continue; any = true; if (!n.parentElement.closest('b,strong')) return false; } return any; };
+  /** Word dibujado tal como se ve → párrafos con los acordes alineados sobre la sílaba. */
+  async function docxBlocksAsSeen(buf) {
+    const { html } = await Docx.toHtml(buf);
+    const box = document.createElement('div'); box.className = 'docx-paper'; box.setAttribute('aria-hidden', 'true');
+    box.style.cssText = 'position:fixed;left:-30000px;top:0;width:2400px;max-width:none;visibility:hidden;white-space:pre';
+    box.innerHTML = html; document.body.appendChild(box);
+    try {
+      splitDocLines(box);
+      const els = $$('p, h1, h2, h3, h4, h5, h6', box);
+      const texts = TalCual.elementsText(els);
+      return els.map((el, i) => ({ t: el.classList.contains('li') ? texts[i].replace(/^\s*•\s*/, '') : texts[i], h: /^H[1-6]$/.test(el.tagName) ? Number(el.tagName[1]) : 0, b: domBold(el), li: el.classList.contains('li') }));
+    } finally { box.remove(); }
+  }
+  /** Cualquier archivo → párrafos {t, h, b, li}. */
+  async function fileBlocks(buf, name) {
+    const u8 = new Uint8Array(buf.slice(0, 8));
+    const head = String.fromCharCode(...u8);
+    const lines = (t) => String(t).split('\n').map((x) => ({ t: x, h: 0, b: false, li: false }));
+    if (window.PdfText && PdfText.isPdf(buf)) return lines(await PdfText.toText(buf));
+    if (Docx.isZip(buf)) {
+      const zip = Docx.readZip(buf);
+      if (zip['word/document.xml']) { try { return await docxBlocksAsSeen(buf); } catch (e) { return (await Docx.toBlocks(buf)); } }
+      if (zip['content.xml']) return (await TalCual.odtBlocks(zip)).map((b) => ({ ...b, b: false }));
+      throw new Error('Este archivo comprimido no es un documento que se pueda leer (use Word .docx, PDF, .odt, .rtf o texto).');
+    }
+    if (u8[0] === 0xd0 && u8[1] === 0xcf && u8[2] === 0x11 && u8[3] === 0xe0) throw new Error('Es un Word antiguo (.doc): ábralo en Word y use «Guardar como» → Documento de Word (.docx).');
+    if (/^\x89PNG|^\xff\xd8|^GIF8|^RIFF/.test(head)) throw new Error('Es una imagen: no se puede sacar el texto de una foto. Use el Word, el PDF o copie y pegue el texto.');
+    const text = TalCual.decodeText(buf);
+    if (/^\s*\{\\rtf/.test(text)) return lines(TalCual.rtfText(text));
+    if (/\.html?$/i.test(name || '') || /^\s*<(!doctype html|html|body|div|p|pre|table)\b/i.test(text)) {
+      const t = await TalCual.htmlText(text);
+      if (t != null) return lines(t);
+    }
+    return lines(TalCual.cleanPlain(text));
+  }
+
   /** Lee un Word o PDF y devuelve los cantos encontrados: [{song, pick, chords}]. Un Word con títulos se separa en un canto por título. */
   async function songsFromFile(buf, name, extra, edits) {
     edits = edits || {};
     extra = extra || {};
     let blocks;
-    if (window.PdfText && PdfText.isPdf(buf)) blocks = (await PdfText.toText(buf)).split('\n').map((t) => ({ t, h: 0, li: false }));
-    else if (Docx.isZip(buf)) blocks = await Docx.toBlocks(buf);
-    else if (/\.doc$/i.test(name || '')) throw new Error('Es un .doc antiguo: ábralo en Word y use «Guardar como» → Documento de Word (.docx).');
-    else throw new Error('El archivo no es un Word (.docx) ni un PDF.');
+    blocks = await fileBlocks(buf, name);
     blocks = blocks.flatMap((b) => String(b.t).replace(/\u00a0/g, ' ').replace(/[\u2028\u2029\v\f\r]/g, '\n').split('\n').map((t) => ({ ...b, t })));
     if (!blocks.some((b) => b.t.trim())) throw new Error(/\.pdf$/i.test(name || '') ? 'El PDF no tiene texto que se pueda leer (quizá es una foto escaneada).' : 'El documento está vacío.');
     const out = [];
@@ -1010,7 +1039,7 @@
       void close;
     });
   }
-  const isSongFile = (name) => /\.(docx|pdf)$/i.test(name || '');
+  const isSongFile = (name) => /\.(docx|pdf|odt|rtf|html?|doc)$/i.test(name || '');
 
   async function importBackup(data, replace) {
     if (replace) { await DB.clear('songs'); await DB.clear('setlists'); }
@@ -1028,8 +1057,8 @@
   routes.importar = () => {
     view().innerHTML = `<h1>Importar canciones</h1>
       <div class="grid2">
-        <div class="card"><h3>Desde archivos</h3><p class="muted small">Formatos: <b>Word (.docx)</b> y <b>PDF</b> con los acordes sobre la letra, <b>.txt</b> (acordes sobre la letra o ChordPro), <b>.cho / .chordpro / .crd / .pro</b> (ChordPro), <b>.json</b> (respaldo del Cantoral o lista de canciones). Puede seleccionar varios archivos. En un .txt puede separar varias canciones con una línea <code>---</code>.</p>
-          <input type="file" id="files" multiple accept=".docx,.pdf,.txt,.cho,.chordpro,.crd,.pro,.json,text/plain,application/json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div>
+        <div class="card"><h3>Desde archivos</h3><p class="muted small">Formatos: <b>Word (.docx)</b>, <b>PDF</b>, <b>LibreOffice (.odt)</b>, <b>RTF</b> y <b>páginas web (.html)</b> con los acordes sobre la letra (se respetan tal cual), <b>.txt</b> (acordes sobre la letra o ChordPro), <b>.cho / .chordpro / .crd / .pro</b> (ChordPro), <b>.json</b> (respaldo del Cantoral o lista de canciones). Puede seleccionar varios archivos. En un .txt puede separar varias canciones con una línea <code>---</code>.</p>
+          <input type="file" id="files" multiple accept=".docx,.pdf,.odt,.rtf,.html,.htm,.txt,.md,.cho,.chordpro,.crd,.pro,text/plain,text/html,application/pdf,application/rtf,application/vnd.oasis.opendocument.text,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.json,application/json"></div>
         <div class="card"><h3>Pegar texto</h3><p class="muted small">La primera línea se usará como título si no hay directiva <code>{title: …}</code>.</p>
           <textarea id="paste" rows="10" wrap="off" class="nowrap" placeholder="Título del canto&#10;G         D&#10;Hoy venimos ante Ti&#10;..." style="font-family:Consolas,monospace"></textarea>
           <div class="row" style="margin-top:8px"><button class="btn primary" id="pasteBtn">Importar texto</button></div></div>
@@ -1062,6 +1091,7 @@
       }
       showRes(imported); e.target.value = '';
     };
+    TalCual.attach($('#paste'));
     $('#pasteBtn').onclick = async () => {
       const t = $('#paste').value; if (!t.trim()) return toast('Pegue el texto de una canción');
       const imported = []; for (const song of parseImportedText(t, 'Canción importada')) imported.push(await saveSong(song));
@@ -1365,7 +1395,6 @@
   function docChordControls(paper, d) {
     splitDocLines(paper);
     const edits = d.edits || {};
-    const domBold = (el) => { const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n, any = false; while ((n = tw.nextNode())) { if (!n.data.trim()) continue; any = true; if (!n.parentElement.closest('b,strong')) return false; } return any; };
     const secs = []; let cur = { head: null, name: null, els: [] }; secs.push(cur);
     $$('p, h1, h2, h3, h4, h5, h6', paper).forEach((el) => {
       const t = el.textContent; const isH = /^H[1-6]$/.test(el.tagName);
@@ -1407,14 +1436,14 @@
     const o = bar.querySelector('[data-a="orig"]'); if (o) o.click();
     const d0 = bar.querySelector('[data-dm="chords"]'); if (d0) d0.click();
     const prev = s.els.map((x) => x.hidden);
-    const lines = s.els.map((x) => x.textContent);
+    const lines = TalCual.elementsText(s.els);
     while (lines.length && !lines[0].trim()) lines.shift();
     while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
     const box = document.createElement('div'); box.className = 'doc-edit';
     box.innerHTML = `<p class="small"><b>Editando este canto.</b> Escriba cada línea de acordes encima de su letra y use espacios para ponerlos sobre la sílaba. Los cambios se ven en todos los dispositivos; el archivo de Word original no se modifica.</p>
       <textarea spellcheck="false" aria-label="Letra y acordes del canto"></textarea>
       <div class="row" style="margin-top:8px"><button class="btn small" data-e="cancel">Cancelar</button>${s.edited ? '<button class="btn small danger" data-e="reset" title="Volver al texto del archivo de Word">Restaurar original</button>' : ''}<span class="spacer"></span><button class="btn small primary" data-e="save">Guardar cambios</button></div>`;
-    const ta = box.querySelector('textarea'); ta.value = lines.join('\n');
+    const ta = box.querySelector('textarea'); ta.value = lines.join('\n'); TalCual.attach(ta);
     ta.rows = Math.min(40, Math.max(8, lines.length + 2));
     s.els.forEach((x) => { x.hidden = true; }); bar.hidden = true;
     bar.after(box); ta.focus();
@@ -1731,7 +1760,7 @@
 
   async function init() {
     // Si falta alguna pieza (un archivo no se descargó bien), la app se repara sola.
-    const missing = [['Music', 'music.js'], ['LitCal', 'calendar.js'], ['DB', 'db.js'], ['Cloud', 'sync.js'], ['Docx', 'docx.js'], ['SEED_SONGS', 'seed.js']].filter(([g]) => !window[g]).map(([, f]) => f);
+    const missing = [['Music', 'music.js'], ['LitCal', 'calendar.js'], ['DB', 'db.js'], ['Cloud', 'sync.js'], ['Docx', 'docx.js'], ['TalCual', 'paste.js'], ['SEED_SONGS', 'seed.js']].filter(([g]) => !window[g]).map(([, f]) => f);
     if (missing.length) {
       const reason = 'Archivos que no cargaron: ' + missing.join(', ');
       if (window.cantoralRepair) { window.cantoralRepair(reason); return; }
