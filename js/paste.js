@@ -26,7 +26,7 @@
         rg.setStart(n, i); rg.setEnd(n, i + 1);
         const rs = rg.getClientRects(); if (!rs.length) continue;
         const b = rs[0]; if (!b.width && !b.height) continue;
-        out.push({ ch, x: b.left, r: b.right, top: b.top, bottom: b.bottom, h: b.height });
+        out.push({ ch, x: b.left, r: b.right, top: b.top, bottom: b.bottom, h: b.height, node: n, i, bold: !!(p && p.closest('b,strong')) });
       }
     }
     return out;
@@ -66,7 +66,8 @@
     let s = '';
     for (const t of toks) {
       let col;
-      if (!cs.length || t.x < cs[0].x - unit * 0.5) col = Math.max(0, Math.round((t.x - left0) / unit));
+      if (cs.length && !s.length && t.x < cs[0].x - unit * 0.5 && t.x >= cs[0].x - unit * 1.6) col = lyr.idx[0]; // justo antes de la primera palabra: va sobre ella
+      else if (!cs.length || t.x < cs[0].x - unit * 0.5) col = Math.max(0, Math.round((t.x - left0) / unit));
       else {
         const i = cs.findIndex((c) => c.r > t.x + 0.5);
         if (i < 0) col = lyr.s.length + Math.max(0, Math.round((t.x - cs[cs.length - 1].r) / unit));
@@ -115,6 +116,121 @@
     return alignRows(rows, { gaps: false });
   }
 
+  /* ---------- Tabulaciones como en Word ---------- */
+  /**
+   * Cada «.wtab» llega hasta la siguiente tabulación del párrafo (data-tabs, en puntos, medidas desde el
+   * margen izquierdo de la hoja), o hasta la sangría francesa, o hasta la tabulación predeterminada.
+   * Se mide con el contenedor sin zoom.
+   */
+  function layoutTabs(root) {
+    const tabs = [...root.querySelectorAll('.wtab')]; if (!tabs.length) return;
+    const PT = 4 / 3;
+    tabs.forEach((t) => { t.style.width = '0px'; });
+    const cs = getComputedStyle(root);
+    const origin = root.getBoundingClientRect().left + (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.borderLeftWidth) || 0);
+    const def = Number(root.dataset.deftab) || 36;
+    for (const t of tabs) {
+      const host = t.closest('[data-tabs]');
+      const stops = host && host.dataset.tabs ? host.dataset.tabs.split(',').map(Number).filter((v) => !isNaN(v)) : [];
+      const hang = host && host.dataset.hang != null ? Number(host.dataset.hang) : null;
+      const x = (t.getBoundingClientRect().left - origin) / PT;
+      let next = stops.find((v) => v > x + 0.4);
+      if (hang != null && hang > x + 0.4 && (next == null || hang < next)) next = hang;
+      if (next == null) next = (Math.floor((x + 0.4) / def) + 1) * def;
+      t.style.width = Math.max(1, (next - x) * PT).toFixed(2) + 'px';
+    }
+  }
+  const BLOCKS = 'p, h1, h2, h3, h4, h5, h6';
+  /** Renglones tal como se ven, en orden: uno por cada línea dibujada; un párrafo vacío da un renglón vacío. */
+  function visualRows(root, sel) {
+    const out = [];
+    root.querySelectorAll(sel || BLOCKS).forEach((el) => {
+      if (el.closest('[hidden]')) return;
+      const ch = charsIn(el);
+      if (!ch.length) { out.push({ chars: [], el, b: false }); return; }
+      let rows = groupRows(ch).rows;
+      // un párrafo sin renglones de acordes (un título largo, un texto) queda en una sola línea
+      const rowText = (row) => { const a = row.chars[0], b = row.chars[row.chars.length - 1]; const rg = document.createRange(); rg.setStart(a.node, a.i); rg.setEnd(b.node, b.i + 1); return rg.toString(); };
+      if (rows.length > 1 && !rows.some((row) => isChordText(rowText(row)))) {
+        const chars = []; let shift = 0;
+        rows.forEach((L, k) => {
+          if (k > 0) { const last = chars[chars.length - 1]; shift = last.r + (last.r - last.x) * 0.6 - L.chars[0].x; }
+          L.chars.forEach((c) => chars.push({ ...c, x: c.x + shift, r: c.r + shift }));
+        });
+        rows = [{ chars, top: rows[0].top, bottom: rows[rows.length - 1].bottom }];
+      }
+      rows.forEach((r) => out.push({ ...r, el, b: r.chars.every((c) => c.bold) }));
+    });
+    return out;
+  }
+  /** Texto en ancho fijo, renglón por renglón, con los acordes sobre la sílaba: [{t, el, b}]. */
+  function linesAsSeen(root, sel) {
+    const rows = visualRows(root, sel);
+    const lines = alignRows(rows, { gaps: false });
+    return rows.map((r, i) => ({ t: lines[i], el: r.el, b: r.b }));
+  }
+  /** Parte en varios párrafos los que Word dibuja en varios renglones (cada renglón queda como su propia línea). */
+  function splitRows(root, sel) {
+    for (const el of [...root.querySelectorAll(sel || BLOCKS)]) {
+      if (el.closest('table')) continue;
+      const ch = charsIn(el); if (ch.length < 2) continue;
+      const rows = groupRows(ch).rows; if (rows.length < 2) continue;
+      // solo se parten los párrafos que tienen un renglón de acordes (los demás se dejan acomodar solos)
+      const rowText = (row) => { const a = row.chars[0], b = row.chars[row.chars.length - 1]; const rg = document.createRange(); rg.setStart(a.node, a.i); rg.setEnd(b.node, b.i + 1); return rg.toString(); };
+      if (!rows.some((row) => isChordText(rowText(row)))) continue;
+      const tabs = [...el.querySelectorAll('.wtab')].map((t) => ({ t, r: t.getBoundingClientRect() }));
+      const cuts = rows.slice(1).map((row) => {
+        const first = row.chars[0];
+        const rg = document.createRange(); rg.setStart(first.node, first.i);
+        // una tabulación que quedó al comienzo del renglón va con él
+        const lead = tabs.filter(({ t, r }) => r.top + r.height / 2 >= row.top && r.top + r.height / 2 <= row.bottom && rg.comparePoint(t, 0) <= 0);
+        if (lead.length) { const pre = document.createRange(); pre.setStartBefore(lead[0].t); return pre; }
+        return rg;
+      });
+      for (let k = cuts.length - 1; k >= 0; k--) {
+        const rg = cuts[k]; rg.setEnd(el, el.childNodes.length);
+        const piece = el.cloneNode(false); piece.appendChild(rg.extractContents());
+        piece.style.textIndent = '0'; piece.style.marginTop = '0'; piece.style.marginRight = '0';
+        piece.classList.remove('li', 'empty');
+        el.after(piece);
+      }
+      el.style.marginBottom = '0'; el.style.marginRight = '0';
+    }
+  }
+  /** Ancho útil de la hoja que trae el HTML (Word, LibreOffice: @page; Google Docs: 6,5 pulgadas). */
+  function pageWidthOf(doc, css) {
+    const unit = (v) => { const m = /(-?[\d.]+)\s*(pt|in|cm|mm|px)?/.exec(v || ''); if (!m) return null; const n = Number(m[1]); return { pt: n, in: n * 72, cm: n * 72 / 2.54, mm: n * 72 / 25.4, px: n * 0.75 }[m[2] || 'px']; };
+    const pg = /@page[^{]*\{([^}]*)\}/i.exec(css);
+    if (pg) {
+      const size = /(?:^|;)\s*size\s*:\s*([^;]+)/i.exec(pg[1]);
+      const mar = /(?:^|;)\s*margin\s*:\s*([^;]+)/i.exec(pg[1]);
+      const w = size ? unit(size[1].trim().split(/\s+/)[0]) : 612;
+      let l = 72, r = 72;
+      if (mar) { const v = mar[1].trim().split(/\s+/).map(unit); r = v.length > 1 ? v[1] : v[0]; l = v.length > 3 ? v[3] : v.length > 1 ? v[1] : v[0]; }
+      const ml = /margin-left\s*:\s*([^;]+)/i.exec(pg[1]); if (ml) l = unit(ml[1]);
+      const mr = /margin-right\s*:\s*([^;]+)/i.exec(pg[1]); if (mr) r = unit(mr[1]);
+      if (w && w > 100) return Math.max(144, w - (l || 0) - (r || 0)) * 4 / 3;
+    }
+    if (doc.querySelector('[id^="docs-internal-guid"]')) return 624;
+    return null;
+  }
+  /** Word en el portapapeles: tabulaciones «mso-tab-count» y el espacio tras el número de la lista → tabulaciones reales. */
+  function wordTabs(doc) {
+    const pts = (s) => (String(s).match(/-?[\d.]+\s*(pt|in|cm|mm)/g) || []).map((v) => { const n = parseFloat(v); return /in/.test(v) ? n * 72 : /cm/.test(v) ? n * 72 / 2.54 : /mm/.test(v) ? n * 72 / 25.4 : n; });
+    const mk = () => { const s = doc.createElement('span'); s.className = 'wtab'; s.textContent = '\t'; return s; };
+    doc.querySelectorAll('span[style*="mso-tab-count"]').forEach((s) => s.replaceWith(mk()));
+    doc.querySelectorAll('span[style*="mso-list"]').forEach((s) => { const last = s.lastElementChild; if (last && /^[\s\u00a0]*$/.test(last.textContent)) last.replaceWith(mk()); });
+    doc.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li, div').forEach((el) => {
+      if (!el.querySelector('.wtab') || el.querySelector('p, h1, h2, h3, h4, h5, h6, li, div')) return;
+      const st = el.getAttribute('style') || '';
+      const m = /tab-stops\s*:\s*([^;"]+)/i.exec(st);
+      el.setAttribute('data-tabs', m ? pts(m[1]).filter((v) => v >= 0).join(',') : '');
+      const ti = /text-indent\s*:\s*-[\d.]/i.test(st);
+      const ml = /margin-left\s*:\s*([\d.]+\s*\w+)/i.exec(st);
+      if (ti) el.setAttribute('data-hang', ml ? pts(ml[1])[0] || 0 : 0);
+    });
+  }
+
   /** HTML (portapapeles o archivo .html) → texto tal cual se ve. Se dibuja aislado y sin ejecutar nada. */
   async function htmlText(html) {
     const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
@@ -123,16 +239,20 @@
     const noUrl = (t) => String(t).replace(/url\s*\([^)]*\)/gi, 'none').replace(/@import[^;]*;?/gi, '');
     doc.querySelectorAll('style').forEach((s) => { s.textContent = noUrl(s.textContent); });
     doc.querySelectorAll('[style]').forEach((e) => e.setAttribute('style', noUrl(e.getAttribute('style'))));
+    const css = [...doc.querySelectorAll('style')].map((s) => s.textContent).join('\n');
+    const wpx = pageWidthOf(doc, css); // Word / LibreOffice / Google Docs: mismo ancho de hoja, para que corte los renglones igual
+    wordTabs(doc);
     const ifr = document.createElement('iframe');
     ifr.setAttribute('sandbox', 'allow-same-origin'); // sin scripts
     ifr.setAttribute('aria-hidden', 'true');
-    ifr.style.cssText = 'position:fixed;left:-30000px;top:0;width:2400px;height:4000px;border:0;visibility:hidden';
+    ifr.style.cssText = 'position:fixed;left:-30000px;top:0;width:2600px;height:4000px;border:0;visibility:hidden';
     ifr.srcdoc = '<!DOCTYPE html><html><head><meta charset="utf-8">' + [...doc.querySelectorAll('style')].map((s) => s.outerHTML).join('') +
-      '<style>html,body{margin:0;padding:10px;background:#fff;color:#000}</style></head><body>' + doc.body.innerHTML + '</body></html>';
+      `<style>html{margin:0;padding:0;background:#fff;color:#000}body{margin:0;padding:0;${wpx ? `width:${wpx.toFixed(1)}px` : 'width:2400px'}}.wtab{display:inline-block;white-space:pre}</style></head><body>` + doc.body.innerHTML + '</body></html>';
     document.body.appendChild(ifr);
     try {
       await new Promise((r) => { ifr.onload = r; setTimeout(r, 2000); });
       const body = ifr.contentDocument && ifr.contentDocument.body; if (!body) return null;
+      layoutTabs(body);
       const chars = charsIn(body); if (!chars.length) return '';
       const { rows, lh } = groupRows(chars);
       return alignRows(rows, { gaps: true, lh }).join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
@@ -141,7 +261,7 @@
 
   /** Texto simple: tabulaciones a espacios y espacios raros a normales. */
   function cleanPlain(t) {
-    return String(t || '').replace(/\r\n?/g, '\n').replace(/[   ]/g, ' ').replace(/[​﻿]/g, '')
+    return String(t || '').replace(/\r\n?/g, '\n').replace(/[\u00a0\u2007\u202f]/g, ' ').replace(/[\u200b\ufeff]/g, '')
       .split('\n').map((l) => { let o = ''; for (const ch of l) { if (ch === '\t') o += ' '.repeat(8 - (o.length % 8)); else o += ch; } return o.replace(/\s+$/, ''); }).join('\n');
   }
 
@@ -157,7 +277,7 @@
       const start = ta.selectionStart, end = ta.selectionEnd;
       const put = (txt) => { ta.focus(); ta.setRangeText(txt, start, end, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); if (after) after(); };
       const p = cleanPlain(plain);
-      if (html && p.split('\n').some(isChordText)) {
+      if (html && html.length < 3e6) {
         htmlText(html).then((t) => put(t && t.split('\n').some(isChordText) ? t : p)).catch(() => put(p));
       } else put(p);
     });
@@ -222,5 +342,5 @@
     try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { return new TextDecoder('windows-1252').decode(buf); }
   }
 
-  root.TalCual = { attach, htmlText, elementsText, cleanPlain, odtBlocks, rtfText, decodeText };
+  root.TalCual = { attach, htmlText, elementsText, linesAsSeen, splitRows, layoutTabs, cleanPlain, odtBlocks, rtfText, decodeText };
 })(self);

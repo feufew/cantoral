@@ -1,4 +1,4 @@
-﻿/*
+/*
  * app.js — Interfaz del Cantoral Litúrgico (SPA sin dependencias, enrutado por #hash).
  */
 (function () {
@@ -614,7 +614,7 @@
       // Se muestra tal cual se escribió: letra de ancho fijo, acordes en su línea
       const shift = o.semis - o.capo;
       let html = '', chorus = false;
-      String(src).replace(/\r\n?/g, '\n').replace(/ /g, ' ').split('\n').forEach((l) => {
+      String(src).replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').split('\n').forEach((l) => {
         const t = l.trim();
         if (/^\{\s*(soc|start_of_chorus)\b/i.test(t)) { chorus = true; const m = t.match(/:\s*([^}]*)\}/); if (m && m[1].trim()) html += `<div class="ln section">${esc(m[1].trim())}</div>`; return; }
         if (/^\{\s*(eoc|end_of_chorus)\b/i.test(t)) { chorus = false; return; }
@@ -828,7 +828,9 @@
         if (!$('#eTitle').value.trim()) $('#eTitle').value = song.title;
         if (!$('#eKey').value.trim() && song.key) $('#eKey').value = song.key;
         if (song.notes && !$('#eNotes').value.trim()) $('#eNotes').value = song.notes;
+        if (song.author && !$('#eAuthor').value.trim()) $('#eAuthor').value = song.author;
         (song.momentos || []).forEach((m) => { const cb = $(`input[name=momento][value="${m}"]`); if (cb) cb.checked = true; });
+        (song.tiempos || []).forEach((t) => { const cb = $(`input[name=tiempo][value="${t}"]`); if (cb) cb.checked = true; });
         pv(); toast(M.chordsInSong(song.lyrics).length ? 'Listo: revise la letra y los acordes, luego pulse Guardar' : 'Se cargó la letra, pero no se encontraron acordes');
       } catch (err) { toast(err.message); }
     };
@@ -925,6 +927,9 @@
     });
     while (body.length && !body[0].trim()) body.shift();
     while (body.length && !body[body.length - 1].trim()) body.pop();
+    // sangría que comparten todas las líneas (viene de la hoja): se quita sin mover los acordes
+    const ind = Math.min(...body.filter((l) => l.trim() && !/^\s*\{/.test(l)).map((l) => l.match(/^ */)[0].length));
+    if (ind > 0 && ind < 40) for (let i = 0; i < body.length; i++) if (!/^\s*\{/.test(body[i])) body[i] = body[i].slice(Math.min(ind, body[i].match(/^ */)[0].length));
     let lyrics = body.join('\n');
     if (introLines.length) lyrics = introLines.join('\n') + '\n' + lyrics;
     const s = newSong({ title, lyrics, key: key ? key : '', notes: notes.join('\n'), source: 'usuario', ...extra });
@@ -935,15 +940,15 @@
   const domBold = (el) => { const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n, any = false; while ((n = tw.nextNode())) { if (!n.data.trim()) continue; any = true; if (!n.parentElement.closest('b,strong')) return false; } return any; };
   /** Word dibujado tal como se ve → párrafos con los acordes alineados sobre la sílaba. */
   async function docxBlocksAsSeen(buf) {
-    const { html } = await Docx.toHtml(buf);
-    const box = document.createElement('div'); box.className = 'docx-paper'; box.setAttribute('aria-hidden', 'true');
-    box.style.cssText = 'position:fixed;left:-30000px;top:0;width:2400px;max-width:none;visibility:hidden;white-space:pre';
+    const { html, page } = await Docx.toHtml(buf, { layout: true });
+    const box = document.createElement('div'); box.className = 'docx-paper layout'; box.setAttribute('aria-hidden', 'true');
+    box.dataset.deftab = page.defTab;
+    box.style.cssText = `position:fixed;left:-30000px;top:0;width:${(page.textPt * 4 / 3).toFixed(1)}px;padding:0;border:0;visibility:hidden`;
     box.innerHTML = html; document.body.appendChild(box);
     try {
-      splitDocLines(box);
-      const els = $$('p, h1, h2, h3, h4, h5, h6', box);
-      const texts = TalCual.elementsText(els);
-      return els.map((el, i) => ({ t: el.classList.contains('li') ? texts[i].replace(/^\s*•\s*/, '') : texts[i], h: /^H[1-6]$/.test(el.tagName) ? Number(el.tagName[1]) : 0, b: domBold(el), li: el.classList.contains('li') }));
+      TalCual.layoutTabs(box);
+      // cada renglón que Word dibuja es una línea (así los acordes que Word baja de renglón quedan en su lugar)
+      return TalCual.linesAsSeen(box).map(({ t, el, b }) => ({ t: el.classList.contains('li') ? t.replace(/^(\s*)•\s?/, '$1') : t, h: /^H[1-6]$/.test(el.tagName) ? Number(el.tagName[1]) : 0, b, li: el.classList.contains('li') }));
     } finally { box.remove(); }
   }
   /** Cualquier archivo → párrafos {t, h, b, li}. */
@@ -1020,8 +1025,27 @@
       const lines = edits['*'] != null ? String(edits['*']).split('\n') : blocks.map((b) => b.t);
       while (lines.length && !lines[0].trim()) lines.shift();
       let title = (name || 'Canción importada').replace(/\.[^.]+$/, '').replace(/_/g, ' ');
-      if (lines[0] && !M.isChordLine(lines[0]) && lines[0].trim().length < 80) title = unshout(lines.shift().trim());
-      out.push({ ref: '*', song: sectionToSong(title, lines, extra), chords: hasChords(lines), pick: true });
+      const info = { momentos: [], tiempos: [], author: '' };
+      // Encabezado: «VEN SEÑOR (Entrada/Comunión) ADVIENTO», «Autor: …» → título, momentos, tiempo y autor
+      const eat = (t) => String(t)
+        .replace(/\b(?:autor(?:es)?|letra y m[uú]sica|letra)\s*:\s*(.+)$/i, (m, a) => { if (!info.author) info.author = a.trim(); return ''; })
+        .replace(/\(([^)]*)\)/g, (m, inner) => { const ms = inner.split(/\s*[/,;]\s*|\s+y\s+/).map((x) => momentoOf(x)).filter(Boolean); if (ms.length) { info.momentos.push(...ms); return ' '; } return m; })
+        .replace(/(^|\s)(adviento|navidad|cuaresma|semana santa|pascua|tiempo ordinario)\s*$/i, (m, a, w) => { const id = TIEMPOS.find((x) => normTxt(x.name) === normTxt(w) || normTxt(x.id) === normTxt(w)); if (id) { info.tiempos.push(id.id); return ''; } return m; })
+        .replace(/\s{2,}/g, ' ').trim();
+      if (lines[0] && !M.isChordLine(lines[0]) && lines[0].trim().length < 120) { const t = eat(lines.shift().trim()); if (t) title = unshout(t); }
+      for (let k = 0; k < 3 && lines.length; k++) {
+        const t = lines[0].trim();
+        if (!t) { if (info.author) break; lines.shift(); continue; }
+        if (M.isChordLine(lines[0]) || t.length > 90) break;
+        const rest = eat(t);
+        if (rest === t) break;
+        lines.shift(); if (rest && title === rest) continue;
+      }
+      const ex = { ...extra };
+      if (info.author && !ex.author) ex.author = info.author;
+      if (info.momentos.length && !(ex.momentos || []).length) ex.momentos = [...new Set(info.momentos)];
+      if (info.tiempos.length && !(ex.tiempos || []).length) ex.tiempos = [...new Set(info.tiempos)];
+      out.push({ ref: '*', song: sectionToSong(title, lines, ex), chords: hasChords(lines), pick: true });
     }
     return out;
   }
@@ -1347,6 +1371,24 @@
           <button class="icon-btn small" data-a="down" title="Bajar un semitono">−</button><div class="keybox" data-a="key"></div><button class="icon-btn small" data-a="up" title="Subir un semitono">+</button>
           <button class="btn small" data-a="orig" title="Volver a la tonalidad original">Original</button></div>` : '')
         + '<div class="grp editor-only"><button class="btn small" data-a="edit" title="Abrir este canto en el editor">✎ Editar canto</button></div>';
+  /** Mide sin el zoom de la hoja (las medidas quedan en la escala real del documento). */
+  const unzoomed = (p, fn) => { const z = p.style.zoom; p.style.zoom = ''; try { return fn(); } finally { p.style.zoom = z; } };
+  /** Tras cambiar acordes, las tabulaciones se recalculan para que sigan en su sitio. */
+  function docRelayout() { const p = $('#dPaper'); if (p && p.classList.contains('layout')) unzoomed(p, () => TalCual.layoutTabs(p)); }
+  /**
+   * Fija los renglones de acordes y la letra que va debajo (no se vuelven a cortar) y anota cuánto ancho
+   * necesitan: en pantallas angostas la hoja se angosta hasta ahí y el resto del texto se acomoda solo.
+   */
+  function markKeep(p) {
+    const els = $$(':scope > p, :scope > h1, :scope > h2, :scope > h3, :scope > h4, :scope > h5, :scope > h6', p);
+    const left = p.getBoundingClientRect().left + 36; let max = 0;
+    const ext = (x) => { const r = document.createRange(); r.selectNodeContents(x); return Math.max(0, ...[...r.getClientRects()].map((b) => b.right)); };
+    els.forEach((el, i) => {
+      if (!el.textContent.trim() || !M.isChordLine(el.textContent)) return;
+      [el, els[i + 1]].forEach((x) => { if (!x) return; x.classList.add('keep'); x.style.marginRight = '0'; const e = ext(x); if (e) max = Math.max(max, e - left); });
+    });
+    p.dataset.keep = max ? Math.ceil(max + 16 + 72) : 0;
+  }
   /** Conecta una barra (modo + transportar) con las líneas de acordes de un canto. */
   function wireDocBar(bar, lines, intros) {
     lines.forEach((p) => p.classList.add('chord-line'));
@@ -1370,6 +1412,7 @@
         const cut = orig.search(/[•|]/); const a = cut < 0 ? orig : orig.slice(0, cut); const b = cut < 0 ? '' : orig.slice(cut);
         n.data = a.replace(/(^|[\s:–—-])([A-G][^\s–—,;.]*)/g, (m, pre, tok) => pre + (M.isChord(tok) ? M.transposeChord(tok, st.semis, flats, 'american') : tok)) + b;
       });
+      docRelayout();
       const sem = st.semis ? ` (${st.semis > 0 ? '+' : ''}${st.semis})` : '';
       q('key').innerHTML = k ? `${esc(M.keyName(k, S.settings.notation))}<small>${st.semis ? 'transportado' + esc(sem) : 'original'}</small>` : `${st.semis > 0 ? '+' : ''}${st.semis}<small>semitonos</small>`;
     };
@@ -1436,7 +1479,8 @@
     const o = bar.querySelector('[data-a="orig"]'); if (o) o.click();
     const d0 = bar.querySelector('[data-dm="chords"]'); if (d0) d0.click();
     const prev = s.els.map((x) => x.hidden);
-    const lines = TalCual.elementsText(s.els);
+    const paperEl = $('#dPaper');
+    const lines = paperEl ? unzoomed(paperEl, () => TalCual.elementsText(s.els)) : TalCual.elementsText(s.els);
     while (lines.length && !lines[0].trim()) lines.shift();
     while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
     const box = document.createElement('div'); box.className = 'doc-edit';
@@ -1474,15 +1518,33 @@
       <div class="toolbar" id="dChordBar" hidden></div>
       <div class="docx-stage" id="dStage"><div class="docx-paper" id="dPaper" style="font-size:${z}em"><p style="color:#777">Abriendo documento…</p></div></div>`;
     let buf = null;
+    // La hoja se dibuja como en Word (mismo ancho, sangrías y tabulaciones) y se achica para que quepa en la pantalla
+    const fitPaper = () => {
+      const p = $('#dPaper'), st = $('#dStage'); if (!p || !st || !p.classList.contains('layout')) return;
+      const full = Number(p.dataset.full) || 700, keep = Number(p.dataset.keep) || 0;
+      const avail = st.clientWidth - (document.fullscreenElement ? 40 : 0);
+      const w = full <= avail ? full : Math.min(full, Math.max(keep, avail));
+      p.style.width = w + 'px'; p.classList.toggle('narrow', w < full);
+      const z = Math.max(0.3, Math.min(1, avail / w) * (S.settings.docZoom || 1));
+      p.style.zoom = z.toFixed(3); p.style.setProperty('--pz', z.toFixed(3));
+    };
     getDocFile(d).then(async (b) => {
       buf = b;
-      const { html, hasImages } = await Docx.toHtml(b);
+      const { html, hasImages, page } = await Docx.toHtml(b, { layout: true });
       const p = $('#dPaper'); if (!p) return;
+      p.classList.add('layout'); p.dataset.deftab = page.defTab;
+      p.dataset.full = Math.ceil(page.textPt * 4 / 3 + 2 * 36);
+      p.style.fontSize = ''; p.style.width = p.dataset.full + 'px';
       p.innerHTML = (hasImages ? '<p class="doc-note">Este documento tiene imágenes; para verlas use «Descargar».</p>' : '') + (html || '<p style="color:#777">(Documento vacío)</p>');
+      splitDocLines(p); TalCual.layoutTabs(p); TalCual.splitRows(p); TalCual.layoutTabs(p);
       docChordControls(p, d);
+      markKeep(p);
+      fitPaper();
     }).catch((e) => { const p = $('#dPaper'); if (p) p.innerHTML = `<p class="doc-note">${esc(e.message)}</p>`; });
-    const zoom = (k) => { S.settings.docZoom = Math.min(2.4, Math.max(0.7, Math.round(((S.settings.docZoom || 1) + k) * 10) / 10)); saveSettings(); $('#dPaper').style.fontSize = S.settings.docZoom + 'em'; };
+    const zoom = (k) => { S.settings.docZoom = Math.min(2.4, Math.max(0.5, Math.round(((S.settings.docZoom || 1) + k) * 10) / 10)); saveSettings(); const p = $('#dPaper'); if (p.classList.contains('layout')) fitPaper(); else p.style.fontSize = S.settings.docZoom + 'em'; };
     $('#zIn').onclick = () => zoom(0.1); $('#zOut').onclick = () => zoom(-0.1);
+    window.addEventListener('resize', fitPaper); document.addEventListener('fullscreenchange', fitPaper);
+    S.cleanup.push(() => { window.removeEventListener('resize', fitPaper); document.removeEventListener('fullscreenchange', fitPaper); });
     const stage = $('#dStage');
     $('#dFs').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else if (stage.requestFullscreen) stage.requestFullscreen().catch(() => toast('Pantalla completa no disponible')); else toast('Pantalla completa no disponible en este navegador'); };
     S.cleanup.push(() => { if (document.fullscreenElement) document.exitFullscreen(); });

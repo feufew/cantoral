@@ -272,3 +272,13 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: .88rem; }
 .song-body .ln.raw { font-size: calc(1em * var(--raw-scale, 1)); width: max-content; }
 .song-body .ln.raw:not(.ch-line) { margin-bottom: calc(.3em * var(--raw-scale, 1)); }
 
+
+/* Documentos dibujados como en Word (mismo ancho de hoja, sangrías y tabulaciones), achicados para caber en pantalla */
+.docx-stage { overflow-x: auto; }
+.docx-paper.layout { max-width: none; padding: 36px; box-sizing: border-box; white-space: pre-wrap; overflow-wrap: normal; tab-size: 8; line-height: 1.15; font-size: 11pt; }
+.docx-paper.layout h1, .docx-paper.layout h2, .docx-paper.layout h3, .docx-paper.layout h4, .docx-paper.layout h5, .docx-paper.layout h6 { font-weight: normal; line-height: 1.15; }
+.docx-paper.layout p.empty { min-height: 1.15em; }
+.docx-paper .wtab { display: inline-block; white-space: pre; }
+.docx-paper.layout .doc-song-bar, .docx-paper.layout .doc-edit, .docx-paper.layout .doc-note { zoom: calc(1 / var(--pz, 1)); }
+.docx-paper.layout > .keep { white-space: pre; }
+.docx-paper.layout.narrow > p, .docx-paper.layout.narrow > h1, .docx-paper.layout.narrow > h2, .docx-paper.layout.narrow > h3, .docx-paper.layout.narrow > h4, .docx-paper.layout.narrow > h5, .docx-paper.layout.narrow > h6 { margin-right: 0 !important; }
