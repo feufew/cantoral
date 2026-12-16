@@ -638,7 +638,8 @@
       // Se muestra tal cual se escribió: letra de ancho fijo, acordes en su línea
       const shift = o.semis - o.capo;
       let html = '', chorus = false;
-      String(src).replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').split('\n').forEach((l) => {
+      // líneas que mezclan acordes y letra (Word convertido desde PDF): los acordes van en su línea
+      M.fixMixedLines(String(src).replace(/\r\n?/g, '\n')).replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').split('\n').forEach((l) => {
         const t = l.trim();
         if (/^\{\s*(soc|start_of_chorus)\b/i.test(t)) { chorus = true; const m = t.match(/:\s*([^}]*)\}/); if (m && m[1].trim()) html += `<div class="ln section">${esc(m[1].trim())}</div>`; return; }
         if (/^\{\s*(eoc|end_of_chorus)\b/i.test(t)) { chorus = false; return; }
@@ -972,6 +973,7 @@
 
   /** Arma un canto con las líneas de una sección del documento. */
   function sectionToSong(title, lines, extra) {
+    lines = M.fixMixedLines(lines.join('\n')).split('\n');
     const notes = []; const body = []; const introLines = []; let key = '';
     const firstChord = lines.findIndex((l) => l.trim() && M.isChordLine(l));
     lines.forEach((l, i) => {

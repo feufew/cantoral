@@ -223,6 +223,43 @@
     if (!toks.length) return false;
     return toks.every((t) => { const x = t.replace(/^\(|\)$/g, ''); return isChord(x) || !!splitGlued(x); });
   }
+  /**
+   * Arregla líneas que mezclan acordes y letra («Sol  Lam Sim Gloria a Dios en el cielo Lam Re»), que salen
+   * de Word convertidos desde PDF cuando se pierde el ancho de la columna: los acordes van en su propia línea.
+   * También acerca a la letra las líneas de acordes que quedaron muy a la derecha (estaban alineadas a la derecha).
+   */
+  const WORDISH = /^(La|Si|Sol|Mi|Re|Do|Fa|A|E)$/; // palabras que también son acordes: solas no cuentan
+  function fixMixedLines(text) {
+    const isTok = (t) => { const c = t.replace(/^\(|\)$/g, ''); return isChord(c) || !!splitGlued(c); };
+    const out = [];
+    const all = String(text || '').split('\n');
+    const ind = (l) => (l && l.trim() ? l.match(/^ */)[0].length : null);
+    all.forEach((line, li) => {
+      if (!line.trim() || line.includes('[') || /^\s*\{/.test(line) || isChordLine(line)) { out.push(line); return; }
+      const toks = [...line.matchAll(/\S+/g)].map((m) => ({ t: m[0], i: m.index, ch: isTok(m[0]) }));
+      const groups = [];
+      for (const k of toks) { const g = groups[groups.length - 1]; if (g && g.ch === k.ch) g.toks.push(k); else groups.push({ ch: k.ch, toks: [k] }); }
+      // «Sol»/«La» solos son palabras, salvo al comienzo de un renglón mucho más adentro que los vecinos (era un acorde)
+      const near = [ind(all[li - 1]), ind(all[li + 1])].filter((v) => v != null); const deep = near.length && toks[0].i >= Math.min(...near) + 4;
+      groups.forEach((g, gi) => { if (g.ch && g.toks.length < 2 && WORDISH.test(g.toks[0].t.replace(/^\(|\)$/g, '')) && !(gi === 0 && deep)) g.ch = false; });
+      const segs = [];
+      groups.forEach((g) => { const s = segs[segs.length - 1]; if (s && s.ch === g.ch) s.toks.push(...g.toks); else segs.push({ ch: g.ch, toks: [...g.toks] }); });
+      if (segs.length < 2 || !segs.some((s) => s.ch) || !segs.some((s) => !s.ch)) { out.push(line); return; }
+      segs.forEach((s, k) => {
+        const a = s.toks[0].i, last = s.toks[s.toks.length - 1], b = last.i + last.t.length;
+        if (s.ch) out.push(unglue(k === 0 ? line.slice(0, b) : line.slice(a, b)));
+        else out.push(line.slice(a, b));
+      });
+    });
+    // acordes muy a la derecha de la letra que tienen debajo: se corren para que terminen donde termina la letra
+    for (let i = 0; i < out.length - 1; i++) {
+      const c = out[i], l = out[i + 1];
+      if (!c.trim() || !isChordLine(c) || !l.trim() || isChordLine(l)) continue;
+      const lead = c.match(/^ */)[0].length, body = c.trim(), len = l.replace(/\s+$/, '').length;
+      if (lead > len) out[i] = ' '.repeat(Math.max(0, len - body.length)) + body;
+    }
+    return out.join('\n');
+  }
   /** En una línea de acordes, separa los acordes pegados sin correr los que vienen después (usa los espacios sobrantes). */
   function unglue(line) {
     if (!/\S/.test(line) || !isChordLine(line)) return line;
@@ -243,7 +280,7 @@
    * Las posiciones de los acordes se respetan columna por columna.
    */
   function chordsOverLyricsToChordPro(text) {
-    const lines = String(text || '').replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n');
+    const lines = fixMixedLines(String(text || '').replace(/\r\n?/g, '\n')).replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n');
     const out = [];
     for (let i = 0; i < lines.length; i++) {
       const line = unglue(lines[i]);
@@ -446,7 +483,7 @@
     SHARP, FLAT, LATIN_SHARP, LATIN_FLAT, TUNINGS,
     mod12, parseNote, parseChord, isChord, keyPrefersFlats, noteName, chordToString,
     transposeChord, parseKey, keyName, keyLongName, transposeKey,
-    parseChordPro, lyricsOnly, chordsInSong, transposeChordPro, transposeChordLine, isChordLine, splitGlued, unglue,
+    parseChordPro, lyricsOnly, chordsInSong, transposeChordPro, transposeChordLine, isChordLine, splitGlued, unglue, fixMixedLines,
     chordsOverLyricsToChordPro, looksLikeChordsOverLyrics,
     chordIntervals, chordPitchClasses, findVoicing, normalize,
   };

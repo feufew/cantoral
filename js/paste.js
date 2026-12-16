@@ -305,7 +305,7 @@
       if (!plain && !html) return;
       e.preventDefault();
       const start = ta.selectionStart, end = ta.selectionEnd;
-      const put = (txt) => { ta.focus(); ta.setRangeText(txt, start, end, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); if (after) after(); };
+      const put = (txt) => { txt = M.fixMixedLines(txt); ta.focus(); ta.setRangeText(txt, start, end, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); if (after) after(); };
       const p = cleanPlain(plain);
       if (html && html.length < 3e6) {
         htmlText(html).then((t) => put(t && t.split('\n').some(isChordText) ? t : p)).catch(() => put(p));
