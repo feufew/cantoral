@@ -59,32 +59,6 @@
   const fmtTs = (ts) => (ts ? new Date(ts).toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
   const list = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean);
   const uniq = (a) => [...new Set(a)];
-  /** Solo se aceptan enlaces http(s). Agrega https:// si falta. Devuelve '' si no es válido. */
-  function cleanLink(u) {
-    u = String(u || '').trim();
-    if (!u) return '';
-    if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u.replace(/^\/+/, '');
-    try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href : ''; } catch (e) { return ''; }
-  }
-  /** Enlace de YouTube o Spotify → reproductor oficial para poner dentro de la app (null si no se puede). */
-  function mediaEmbed(u) {
-    let x; try { x = new URL(u); } catch (e) { return null; }
-    const h = x.hostname.replace(/^(www|m|music)\./, '');
-    if (h === 'youtu.be' || h === 'youtube.com' || h === 'youtube-nocookie.com') {
-      let id = h === 'youtu.be' ? x.pathname.slice(1).split('/')[0] : x.searchParams.get('v');
-      if (!id) { const m = x.pathname.match(/^\/(?:shorts|embed|live|v)\/([\w-]{11})/); if (m) id = m[1]; }
-      if (!/^[\w-]{11}$/.test(id || '')) return null;
-      const t = x.searchParams.get('t') || x.searchParams.get('start'); let start = 0;
-      const tm = t && String(t).match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/);
-      if (tm) start = (Number(tm[1]) || 0) * 3600 + (Number(tm[2]) || 0) * 60 + (Number(tm[3]) || 0);
-      return { kind: 'youtube', name: 'YouTube', src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0${start ? '&start=' + start : ''}` };
-    }
-    if (h === 'open.spotify.com') {
-      const m = x.pathname.match(/^\/(?:intl-[a-z-]+\/)?(track|album|playlist|episode|show)\/([A-Za-z0-9]{10,40})/);
-      if (m) return { kind: 'spotify', name: 'Spotify', tall: !/^(track|episode)$/.test(m[1]), src: `https://open.spotify.com/embed/${m[1]}/${m[2]}` };
-    }
-    return null;
-  }
   /** Audio del canto: de este dispositivo o descargado de GitHub (y guardado para escucharlo sin internet). */
   async function getAudioUrl(s) {
     const a = s.audio; if (!a) throw new Error('Este canto no tiene audio');
@@ -119,28 +93,6 @@
       dock.querySelector('.pd-msg').remove();
       au.play().catch(() => {});
     } catch (e) { dock.querySelector('.pd-msg').textContent = e.message; au.hidden = true; }
-  }
-  /** Reproductor fijo abajo de la pantalla: sigue sonando mientras se lee la letra o se pasa a otro canto. */
-  function openPlayer(s) {
-    const link = cleanLink(s.link); const em = mediaEmbed(link); if (!em) return;
-    let dock = $('#playerDock');
-    if (!dock) { dock = document.createElement('div'); dock.id = 'playerDock'; dock.setAttribute('role', 'region'); dock.setAttribute('aria-label', 'Reproductor'); document.body.appendChild(dock); }
-    dock.className = 'player-dock ' + em.kind + (em.tall ? ' tall' : '');
-    dock.innerHTML = `<div class="pd-head"><span class="pd-title">🎧 ${esc(s.title)}</span>
-        <a class="icon-btn small" href="${esc(link)}" target="_blank" rel="noopener noreferrer" title="Abrir en ${em.name}">↗</a>
-        <button class="icon-btn small" id="pdClose" title="Cerrar el reproductor">✕</button></div>
-      <iframe src="${esc(em.src)}" title="Reproductor de ${esc(em.name)}: ${esc(s.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
-    document.body.classList.add('has-player');
-    $('#pdClose').onclick = () => { dock.remove(); document.body.classList.remove('has-player'); };  }
-  function linkLabel(u) {
-    const h = (() => { try { return new URL(u).hostname.replace(/^www\.|^m\./, ''); } catch (e) { return ''; } })();
-    if (/youtube\.com$|youtu\.be$/.test(h)) return '▶ Ver en YouTube';
-    if (/spotify\.com$/.test(h)) return '♫ Escuchar en Spotify';
-    if (/drive\.google\.com$/.test(h)) return '▶ Abrir en Google Drive';
-    if (/facebook\.com$|fb\.watch$/.test(h)) return '▶ Ver en Facebook';
-    if (/instagram\.com$/.test(h)) return '▶ Ver en Instagram';
-    if (/tiktok\.com$/.test(h)) return '▶ Ver en TikTok';
-    return '🔗 Escuchar el canto';
   }
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); }
   function download(name, text, type) {
@@ -746,8 +698,6 @@
           <div class="muted">${[s.author && 'Letra: ' + s.author, s.composer && 'Música: ' + s.composer].filter(Boolean).map(esc).join(' · ')}</div></div>
         <div class="row">
           ${s.audio ? '<button class="btn primary" id="audBtn" title="Escuchar el audio del canto, sin anuncios">🎵 Escuchar audio</button>' : ''}
-          ${mediaEmbed(cleanLink(s.link)) ? `<button class="btn primary" id="playBtn" title="Escuchar el canto aquí mismo, mientras lee la letra">🎧 Escuchar aquí</button>` : ''}
-          ${cleanLink(s.link) ? `<a class="btn ${mediaEmbed(cleanLink(s.link)) ? '' : 'primary'}" href="${esc(cleanLink(s.link))}" target="_blank" rel="noopener noreferrer">${esc(linkLabel(cleanLink(s.link)))}</a>` : ''}
           <button class="icon-btn" id="favBtn" title="Favorito (solo en este dispositivo)">${isFav(s.id) ? '★' : '☆'}</button>
           <button class="btn editor-only" id="addSet">＋ Repertorio</button>
           <a class="btn editor-only" href="#/editar/${s.id}">Editar</a>
@@ -797,7 +747,6 @@
     $('#tReset').onclick = () => { st.semis = 0; draw(); };
     $('#fsBtn').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else if (stage.requestFullscreen) stage.requestFullscreen().catch(() => toast('Pantalla completa no disponible')); else toast('Pantalla completa no disponible en este navegador'); };
     $('#favBtn').onclick = async (e) => { const on = await toggleFav(s.id); e.target.textContent = on ? '★' : '☆'; toast(on ? 'Añadida a favoritos' : 'Quitada de favoritos'); };
-    if ($('#playBtn')) $('#playBtn').onclick = () => openPlayer(s);
     if ($('#audBtn')) $('#audBtn').onclick = () => openAudio(s);
     $('#addSet').onclick = () => addToSetlistModal(s, st.semis);
     $('#moreBtn').onclick = () => songMenu(s, st);
