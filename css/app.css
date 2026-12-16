@@ -282,3 +282,18 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: .88rem; }
 .docx-paper.layout .doc-song-bar, .docx-paper.layout .doc-edit, .docx-paper.layout .doc-note { zoom: calc(1 / var(--pz, 1)); }
 .docx-paper.layout > .keep { white-space: pre; }
 .docx-paper.layout.narrow > p, .docx-paper.layout.narrow > h1, .docx-paper.layout.narrow > h2, .docx-paper.layout.narrow > h3, .docx-paper.layout.narrow > h4, .docx-paper.layout.narrow > h5, .docx-paper.layout.narrow > h6 { margin-right: 0 !important; }
+
+/* Reproductor del canto (YouTube / Spotify), fijo abajo mientras se lee la letra */
+.player-dock { position: fixed; right: 16px; bottom: 16px; z-index: 60; width: 360px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+.player-dock .pd-head { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; }
+.player-dock .pd-title { flex: 1; min-width: 0; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.player-dock iframe { display: block; width: 100%; border: 0; aspect-ratio: 16 / 9; min-height: 200px; background: #000; }
+.player-dock.spotify iframe { aspect-ratio: auto; height: 152px; min-height: 0; background: transparent; }
+.player-dock.spotify.tall iframe { height: 352px; }
+body.has-player main { padding-bottom: 300px; }
+@media (max-width: 700px) {
+  .player-dock { left: 8px; right: 8px; bottom: 8px; width: auto; }
+  .player-dock iframe { aspect-ratio: auto; height: 200px; }
+  .player-dock.spotify.tall iframe { height: 232px; }
+}
+@media print { .player-dock { display: none; } }
