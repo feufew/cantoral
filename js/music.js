@@ -185,6 +185,7 @@
 
   /** Transpone una línea de acordes (acordes sobre la letra) sin mover los acordes de su lugar sobre la sílaba. */
   function transposeChordLine(s, semis, flats) {
+    s = unglue(s);
     if (!semis) return s;
     const lead = s.match(/^\s*/)[0]; let out = lead, debt = 0;
     s.slice(lead.length).replace(/(\S+)(\s*)/g, (_, tok, sp) => {
@@ -208,10 +209,30 @@
   }
 
   /** ¿La línea contiene solo acordes (formato "acordes sobre la letra")? */
+  /**
+   * Acordes latinos pegados («LamRe7», «DoSol», «DoSimLamSol»), algo que pasa al convertir un PDF a Word.
+   * Devuelve los acordes separados, o null si el texto no son varios acordes pegados.
+   */
+  function splitGlued(tok) {
+    if (!tok || isChord(tok)) return null;
+    const parts = tok.split(/(?<=[^/])(?=(?:Do|Re|Mi|Fa|Sol|La|Si))/);
+    return parts.length > 1 && parts.every(isChord) ? parts : null;
+  }
   function isChordLine(line) {
     const toks = line.trim().split(/\s+/).filter((t) => t && !/^(\||\/|-|x\d+|\(?x\d+\)?|%)$/i.test(t));
     if (!toks.length) return false;
-    return toks.every((t) => isChord(t.replace(/^\(|\)$/g, '')));
+    return toks.every((t) => { const x = t.replace(/^\(|\)$/g, ''); return isChord(x) || !!splitGlued(x); });
+  }
+  /** En una línea de acordes, separa los acordes pegados sin correr los que vienen después (usa los espacios sobrantes). */
+  function unglue(line) {
+    if (!/\S/.test(line) || !isChordLine(line)) return line;
+    let out = '', debt = 0;
+    for (const m of line.matchAll(/(\s+)|(\S+)/g)) {
+      if (m[1]) { const n = m[1].length; const take = Math.min(debt, n - 1); debt -= take; out += ' '.repeat(n - take); continue; }
+      const parts = splitGlued(m[2].replace(/^\(|\)$/g, ''));
+      if (parts && !/^\(|\)$/.test(m[2])) { out += parts.join(' '); debt += parts.length - 1; } else out += m[2];
+    }
+    return out;
   }
 
   /**
@@ -225,7 +246,7 @@
     const lines = String(text || '').replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n');
     const out = [];
     for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
+      const line = unglue(lines[i]);
       if (line.includes('[') && /\[[^\]]+\]/.test(line)) { out.push(line); continue; }
       if (isChordLine(line)) {
         const chords = [];
@@ -425,7 +446,7 @@
     SHARP, FLAT, LATIN_SHARP, LATIN_FLAT, TUNINGS,
     mod12, parseNote, parseChord, isChord, keyPrefersFlats, noteName, chordToString,
     transposeChord, parseKey, keyName, keyLongName, transposeKey,
-    parseChordPro, lyricsOnly, chordsInSong, transposeChordPro, transposeChordLine, isChordLine,
+    parseChordPro, lyricsOnly, chordsInSong, transposeChordPro, transposeChordLine, isChordLine, splitGlued, unglue,
     chordsOverLyricsToChordPro, looksLikeChordsOverLyrics,
     chordIntervals, chordPitchClasses, findVoicing, normalize,
   };

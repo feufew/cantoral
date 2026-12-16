@@ -97,7 +97,7 @@
       if (isChordText(plain[i]) && nx && nx.chars.length && !isChordText(plain[i + 1]) && (!opt.gaps || nx.top - L.bottom < lh * 1.2)) out.push(chordsOver(L, nx, left0, unit));
       else out.push(plain[i]);
     });
-    return out.map((l) => l.replace(/\s+$/, ''));
+    return out.map((l) => M.unglue(l.replace(/\s+$/, '')));
   }
 
   /** Párrafos ya dibujados en la página (un renglón por párrafo) → texto alineado. */
@@ -231,6 +231,35 @@
     });
   }
 
+  /**
+   * Word en columnas («mso-columns» en el @page de la sección): cada columna se dibuja debajo de la anterior
+   * con el ancho que tiene en Word, para que los renglones se corten igual que en la hoja.
+   */
+  function wordColumns(doc, css, wpx) {
+    const pt = (v) => { const m = /(-?[\d.]+)\s*(pt|in|cm|mm|px)?/.exec(v || ''); if (!m) return null; const n = Number(m[1]); return { pt: n, in: n * 72, cm: n * 72 / 2.54, mm: n * 72 / 25.4, px: n * 0.75 }[m[2] || 'pt']; };
+    const re = /@page\s+([\w-]+)\s*\{([^}]*)\}/gi; let m;
+    while ((m = re.exec(css))) {
+      const c = /mso-columns\s*:\s*([^;]+)/i.exec(m[2]); if (!c) continue;
+      const parts = c[1].trim().split(/\s+/); const n = Number(parts[0]) || 1; if (n < 2) continue;
+      let widths;
+      if (/not-even/i.test(parts[1] || '')) widths = parts.slice(2).filter((_, i) => i % 2 === 0).map(pt).filter((v) => v > 10);
+      else { const sp = pt(parts[2]) || 36; const full = wpx ? wpx * 0.75 : 468; widths = Array(n).fill(Math.max(72, (full - sp * (n - 1)) / n)); }
+      if (!widths || !widths.length) continue;
+      doc.querySelectorAll('div').forEach((sec) => {
+        if (!sec.classList.contains(m[1])) return;
+        const groups = [[]];
+        [...sec.childNodes].forEach((ch) => {
+          const brk = ch.nodeType === 1 && (ch.matches('[style*="column-break"]') || ch.querySelector('[style*="column-break"]'));
+          if (brk && groups[groups.length - 1].some((x) => x.nodeType === 1)) groups.push([]);
+          groups[groups.length - 1].push(ch);
+        });
+        groups.forEach((g, k) => {
+          const box = doc.createElement('div'); box.style.width = widths[Math.min(k, widths.length - 1)] + 'pt';
+          g[0].before(box); g.forEach((x) => box.appendChild(x));
+        });
+      });
+    }
+  }
   /** HTML (portapapeles o archivo .html) → texto tal cual se ve. Se dibuja aislado y sin ejecutar nada. */
   async function htmlText(html) {
     const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
@@ -242,6 +271,7 @@
     const css = [...doc.querySelectorAll('style')].map((s) => s.textContent).join('\n');
     const wpx = pageWidthOf(doc, css); // Word / LibreOffice / Google Docs: mismo ancho de hoja, para que corte los renglones igual
     wordTabs(doc);
+    wordColumns(doc, css, wpx);
     const ifr = document.createElement('iframe');
     ifr.setAttribute('sandbox', 'allow-same-origin'); // sin scripts
     ifr.setAttribute('aria-hidden', 'true');
@@ -262,7 +292,7 @@
   /** Texto simple: tabulaciones a espacios y espacios raros a normales. */
   function cleanPlain(t) {
     return String(t || '').replace(/\r\n?/g, '\n').replace(/[\u00a0\u2007\u202f]/g, ' ').replace(/[\u200b\ufeff]/g, '')
-      .split('\n').map((l) => { let o = ''; for (const ch of l) { if (ch === '\t') o += ' '.repeat(8 - (o.length % 8)); else o += ch; } return o.replace(/\s+$/, ''); }).join('\n');
+      .split('\n').map((l) => { let o = ''; for (const ch of l) { if (ch === '\t') o += ' '.repeat(8 - (o.length % 8)); else o += ch; } return M.unglue(o.replace(/\s+$/, '')); }).join('\n');
   }
 
   /** Pegar «tal cual» en un cuadro de texto: si lo copiado tiene formato (Word, web), se alinea por lo que se veía. */

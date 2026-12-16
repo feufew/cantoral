@@ -328,7 +328,7 @@
     for (const c of kids(r)) {
       if (c.localName === 't') text += esc(c.textContent);
       else if (c.localName === 'tab' || c.localName === 'ptab') text += '<span class="wtab">\t</span>';
-      else if (c.localName === 'br' || c.localName === 'cr') text += '\n';
+      else if (c.localName === 'br' || c.localName === 'cr') { if (!/^(column|page)$/.test(att(c, 'type') || '')) text += '\n'; }
       else if (c.localName === 'noBreakHyphen') text += '-';
       else if (c.localName === 'sym') text += '·';
     }
@@ -362,7 +362,7 @@
     const ind = pp.ind, sp = pp.sp;
     const size = pp.mark.sz || pp.run.sz || 11;
     const st = [`font-family:${cssFont(ctx, pp.run.font)}`, `font-size:${size}pt`,
-      `margin:${sp.before || 0}pt ${Math.max(0, (ind.right || 0) - 1.5)}pt ${sp.after || 0}pt ${ind.left || 0}pt`, `text-indent:${ind.first || 0}pt`];
+      `margin:${sp.before || 0}pt ${Math.max(0, (ind.right || 0) - 1.5) + (ctx.padR || 0)}pt ${sp.after || 0}pt ${ind.left || 0}pt`, `text-indent:${ind.first || 0}pt`];
     if (sp.line) st.push(sp.line.rule === 'auto' ? `line-height:${(Math.max(0.5, sp.line.v / 240) * 1.15).toFixed(3)}` : `line-height:${sp.line.v / 20}pt`);
     if (align) st.push('text-align:' + align);
     const data = ` data-tabs="${pp.tabs.map((t) => t.pos).sort((a, b) => a - b).join(',')}"` + ((ind.first || 0) < 0 ? ` data-hang="${ind.left || 0}"` : '');
@@ -372,7 +372,7 @@
   }
   function blockLayout(ctx, el, styles) {
     let h = '';
-    for (const c of kids(el)) {
+    for (const c of Array.isArray(el) ? el : kids(el)) {
       if (c.localName === 'p') h += paraLayout(ctx, c, styles);
       else if (c.localName === 'tbl') {
         h += '<table>' + kids(c, 'tr').map((tr) => '<tr>' + kids(tr, 'tc').map((tc) => {
@@ -384,12 +384,49 @@
     }
     return h;
   }
-  /** Ancho útil de la hoja (puntos), del último «sectPr» del documento. */
-  function pageOf(body) {
-    const secs = body ? body.getElementsByTagNameNS(W, 'sectPr') : []; const s = secs[secs.length - 1];
+  /** Ancho útil de la hoja (puntos) y de cada columna, según un «sectPr». */
+  function secInfo(s) {
     const sz = s && kid(s, 'pgSz'), mg = s && kid(s, 'pgMar');
-    const w = tw(att(sz, 'w')) || 612, l = tw(att(mg, 'left')) || 72, r = tw(att(mg, 'right')) || 72;
-    return { textPt: Math.max(144, w - l - r) };
+    const w = tw(att(sz, 'w')) || 612, l = tw(att(mg, 'left')), r = tw(att(mg, 'right'));
+    const textPt = Math.max(144, w - (l == null ? 72 : l) - (r == null ? 72 : r));
+    const cs = s && kid(s, 'cols'); let cols = [textPt];
+    if (cs) {
+      const list = kids(cs, 'col').map((c) => tw(att(c, 'w'))).filter((v) => v > 20);
+      const n = Number(att(cs, 'num')) || 1; const sp = tw(att(cs, 'space')); const space = sp == null ? 36 : sp;
+      if (list.length > 1) cols = list; else if (n > 1) cols = Array(n).fill(Math.max(72, (textPt - space * (n - 1)) / n));
+    }
+    return { textPt, cols };
+  }
+  /** Secciones del documento (cada una con su ancho y sus columnas). Un «sectPr» dentro de un párrafo cierra la sección. */
+  function sectionsOf(body) {
+    const out = []; let cur = [];
+    for (const c of kids(body)) {
+      if (c.localName === 'sectPr') continue;
+      cur.push(c);
+      const pr = c.localName === 'p' && kid(c, 'pPr'); const sp = pr && kid(pr, 'sectPr');
+      if (sp) { out.push({ els: cur, info: secInfo(sp) }); cur = []; }
+    }
+    out.push({ els: cur, info: secInfo(kid(body, 'sectPr')) });
+    return out.filter((s) => s.els.length);
+  }
+  const hasColBreak = (p) => [...p.getElementsByTagNameNS(W, 'br')].some((b) => att(b, 'type') === 'column');
+  /** Documento por secciones: las columnas de Word se dibujan una debajo de otra, cada una con su ancho. */
+  function bodyLayout(ctx, body, styles) {
+    let h = ''; const secs = sectionsOf(body);
+    const full = Math.max(144, ...secs.map((s) => s.info.textPt));
+    for (const sec of secs) {
+      const cols = sec.info.cols; const groups = [[]];
+      if (cols.length > 1) sec.els.forEach((e) => { if (e.localName === 'p' && hasColBreak(e) && groups[groups.length - 1].length) groups.push([]); groups[groups.length - 1].push(e); });
+      else groups[0] = sec.els;
+      // Cada columna se dibuja debajo de la anterior, con el ancho que tiene en Word (margen derecho extra).
+      groups.forEach((g, k) => { ctx.padR = Math.max(0, full - (cols.length > 1 ? cols[Math.min(k, cols.length - 1)] : sec.info.textPt)); h += blockLayout(ctx, g, styles); });
+    }
+    ctx.padR = 0;
+    return h;
+  }
+  function pageOf(body) {
+    const secs = body ? sectionsOf(body) : [];
+    return { textPt: Math.max(144, ...secs.map((s) => s.info.textPt)) };
   }
 
   /** Convierte un .docx (ArrayBuffer) en HTML. Con {layout: true} lo dibuja como Word: hoja, sangrías, tabulaciones y letra. */
@@ -399,7 +436,7 @@
     const hasImages = doc.getElementsByTagNameNS('http://schemas.openxmlformats.org/drawingml/2006/main', 'blip').length > 0;
     if (opt && opt.layout) {
       const ctx = await layoutCtx(zip, td);
-      return { html: body ? blockLayout(ctx, body, styles) : '', hasImages, page: { ...pageOf(body), defTab: ctx.defTab } };
+      return { html: body ? bodyLayout(ctx, body, styles) : '', hasImages, page: { ...pageOf(body), defTab: ctx.defTab } };
     }
     const html = body ? blockHtml(body, styles) : '';
     return { html, hasImages };

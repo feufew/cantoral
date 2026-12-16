@@ -858,6 +858,7 @@
         if (!$('#eKey').value.trim() && song.key) $('#eKey').value = song.key;
         if (song.notes && !$('#eNotes').value.trim()) $('#eNotes').value = song.notes;
         if (song.author && !$('#eAuthor').value.trim()) $('#eAuthor').value = song.author;
+        if (song.capo && !Number($('#eCapo').value)) $('#eCapo').value = song.capo;
         (song.momentos || []).forEach((m) => { const cb = $(`input[name=momento][value="${m}"]`); if (cb) cb.checked = true; });
         (song.tiempos || []).forEach((t) => { const cb = $(`input[name=tiempo][value="${t}"]`); if (cb) cb.checked = true; });
         pv(); toast(M.chordsInSong(song.lyrics).length ? 'Listo: revise la letra y los acordes, luego pulse Guardar' : 'Se cargó la letra, pero no se encontraron acordes');
@@ -1042,6 +1043,8 @@
     let blocks;
     blocks = await fileBlocks(buf, name);
     blocks = blocks.flatMap((b) => String(b.t).replace(/\u00a0/g, ' ').replace(/[\u2028\u2029\v\f\r]/g, '\n').split('\n').map((t) => ({ ...b, t })));
+    // un \u00abt\u00edtulo\u00bb de Word justo debajo de una l\u00ednea de acordes es letra (pasa en Word convertidos desde PDF)
+    blocks = blocks.map((b, i) => (b.h && i > 0 && blocks[i - 1].t.trim() && M.isChordLine(blocks[i - 1].t) ? { ...b, h: 0 } : b));
     if (!blocks.some((b) => b.t.trim())) throw new Error(/\.pdf$/i.test(name || '') ? 'El PDF no tiene texto que se pueda leer (quizá es una foto escaneada).' : 'El documento está vacío.');
     const out = [];
     const isMark = (b) => isSongMark(b.t, b.b, b.h);
@@ -1089,6 +1092,7 @@
       const info = { momentos: [], tiempos: [], author: '' };
       // Encabezado: «VEN SEÑOR (Entrada/Comunión) ADVIENTO», «Autor: …» → título, momentos, tiempo y autor
       const eat = (t) => String(t)
+        .replace(/(^|\s)capo(?:traste)?\s*:?\s*(\d{1,2})\b/i, (m, a, n) => { if (Number(n) <= 11) { info.capo = Number(n); return ' '; } return m; })
         .replace(/\b(?:autor(?:es)?|letra y m[uú]sica|letra)\s*:\s*(.+)$/i, (m, a) => { if (!info.author) info.author = a.trim(); return ''; })
         .replace(/\(([^)]*)\)/g, (m, inner) => { const ms = inner.split(/\s*[/,;]\s*|\s+y\s+/).map((x) => momentoOf(x)).filter(Boolean); if (ms.length) { info.momentos.push(...ms); return ' '; } return m; })
         .replace(/(^|\s)(adviento|navidad|cuaresma|semana santa|pascua|tiempo ordinario)\s*$/i, (m, a, w) => { const id = TIEMPOS.find((x) => normTxt(x.name) === normTxt(w) || normTxt(x.id) === normTxt(w)); if (id) { info.tiempos.push(id.id); return ''; } return m; })
@@ -1104,6 +1108,7 @@
       }
       const ex = { ...extra };
       if (info.author && !ex.author) ex.author = info.author;
+      if (info.capo && !ex.capo) ex.capo = info.capo;
       if (info.momentos.length && !(ex.momentos || []).length) ex.momentos = [...new Set(info.momentos)];
       if (info.tiempos.length && !(ex.tiempos || []).length) ex.tiempos = [...new Set(info.tiempos)];
       out.push({ ref: '*', song: sectionToSong(title, lines, ex), chords: hasChords(lines), pick: true });
@@ -1444,9 +1449,16 @@
     const els = $$(':scope > p, :scope > h1, :scope > h2, :scope > h3, :scope > h4, :scope > h5, :scope > h6', p);
     const left = p.getBoundingClientRect().left + 36; let max = 0;
     const ext = (x) => { const r = document.createRange(); r.selectNodeContents(x); return Math.max(0, ...[...r.getClientRects()].map((b) => b.right)); };
+    // un renglón alineado a la derecha o al centro se deja a la izquierda en el mismo lugar (así no depende del ancho de la hoja)
+    const pin = (x) => {
+      const al = getComputedStyle(x).textAlign; if (!/right|center|end/.test(al)) return;
+      const r = document.createRange(); r.selectNodeContents(x); const b = [...r.getClientRects()].filter((q) => q.width)[0]; if (!b) return;
+      const z = parseFloat(getComputedStyle(p).zoom) || 1; const box = x.getBoundingClientRect(); const cs = getComputedStyle(x);
+      x.style.textIndent = Math.max(0, (b.left - box.left) / z - (parseFloat(cs.paddingLeft) || 0)) + 'px'; x.style.textAlign = 'left';
+    };
     els.forEach((el, i) => {
       if (!el.textContent.trim() || !M.isChordLine(el.textContent)) return;
-      [el, els[i + 1]].forEach((x) => { if (!x) return; x.classList.add('keep'); x.style.marginRight = '0'; const e = ext(x); if (e) max = Math.max(max, e - left); });
+      [el, els[i + 1]].forEach((x) => { if (!x) return; pin(x); x.classList.add('keep'); x.style.marginRight = '0'; const e = ext(x); if (e) max = Math.max(max, e - left); });
     });
     p.dataset.keep = max ? Math.ceil(max + 16 + 72) : 0;
   }
@@ -1454,7 +1466,8 @@
   function wireDocBar(bar, lines, intros) {
     lines.forEach((p) => p.classList.add('chord-line'));
     const nodes = [];
-    const collect = (p, intro) => { const tw = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n; while ((n = tw.nextNode())) nodes.push({ n, orig: n.data, intro }); };
+    // acordes pegados («LamRe7», de Word convertidos desde PDF) se separan para poder transportarlos
+    const collect = (p, intro) => { const tw = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n; while ((n = tw.nextNode())) { if (!intro && n.data.trim()) n.data = M.unglue(n.data); nodes.push({ n, orig: n.data, intro }); } };
     lines.forEach((p) => collect(p, false)); (intros || []).forEach((p) => collect(p, true));
     const firstChord = lines[0].textContent.trim().split(/\s+/).map((t) => t.replace(/^\(|\)$/g, '')).find((t) => M.isChord(t));
     const key = M.parseKey(firstChord);
@@ -1500,8 +1513,9 @@
     splitDocLines(paper);
     const edits = d.edits || {};
     const secs = []; let cur = { head: null, name: null, els: [] }; secs.push(cur);
-    $$('p, h1, h2, h3, h4, h5, h6', paper).forEach((el) => {
-      const t = el.textContent; const isH = /^H[1-6]$/.test(el.tagName);
+    $$('p, h1, h2, h3, h4, h5, h6', paper).forEach((el, i, all) => {
+      // un «título» de Word justo debajo de una línea de acordes es letra (Word convertidos desde PDF)
+      const t = el.textContent; const prev = all[i - 1]; const isH = /^H[1-6]$/.test(el.tagName) && !(prev && prev.textContent.trim() && M.isChordLine(prev.textContent));
       if (isSongMark(t, domBold(el), isH)) { cur = { head: el, name: null, els: [] }; secs.push(cur); }
       else if (cur.head && !cur.name && !isH && !cur.els.some((x) => x.textContent.trim()) && isSongName(t, domBold(el))) cur.name = el;
       else cur.els.push(el);
