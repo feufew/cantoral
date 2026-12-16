@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-16T01:49:32.904Z",
+ "updated_at": "2026-12-16T01:50:16.863Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -279,7 +279,7 @@
    "data": {
     "id": "seed-gloria-a-dios-en-el-cielo",
     "title": "Gloria a Dios en el cielo",
-    "lyrics": "Sol      Mim        Sim\nGloria a Dios en el cielo\nLam            Re\ny en la tierra paz\n         Sol Lam Re7  Sol\na los hombres que a - ma el Señor\n\nSol                       Do Sol\nPor tu inmensa gloria te alabamos,\nRe                     Sol\nte bendecimos, te adoramos,\nSim                  Do    La7 Re\nte glorificamos, te damos gracias.\nSol\nSeñor, Dios, rey celestial,\n                  Do Sol\nDios Padre todopoderoso,\nRe                    Sol\nSeñor hijo único Jesucristo,\nSim\nSeñor Dios, cordero de Dios,\nDo     La7 Re\nHijo del Padre.\n\nSol\nTú que quitas el pecado del mundo,\n              Do Sol\nten piedad de nosotros,\nRe\ntú que quitas el pecado del mundo,\n                 Sol\natiende nuestra súplica.\nSim\nTú que estás sentado a la derecha del Padre,\n      Do      La7 Re\nten piedad de nosotros.\nSol\nPorque sólo tú eres santo,\n       Do Sol\nsólo tú Señor,\nRe                        Sol\nsólo tú altísimo, Jesucristo,\nSim\ncon el Espíritu Santo\n      Do             La7 Re\nen la gloria de Dios Padre.\n\nDo Sim Lam Sol\nA – A – A - MÉN.",
+    "lyrics": "Sol      Mim        Sim\nGloria a Dios en el cielo\nLam            Re\ny en la tierra paz\n         Sol      Lam Re7  Sol\na los hombres que a - ma el Señor\n\nSol                       Do Sol\nPor tu inmensa gloria te alabamos,\nRe                     Sol\nte bendecimos, te adoramos,\nSim                  Do    La7 Re\nte glorificamos, te damos gracias.\nSol\nSeñor, Dios, rey celestial,\n                  Do Sol\nDios Padre todopoderoso,\nRe                    Sol\nSeñor hijo único Jesucristo,\nSim\nSeñor Dios, cordero de Dios,\nDo     La7 Re\nHijo del Padre.\n\nSol\nTú que quitas el pecado del mundo,\n              Do Sol\nten piedad de nosotros,\nRe\ntú que quitas el pecado del mundo,\n                 Sol\natiende nuestra súplica.\nSim\nTú que estás sentado a la derecha del Padre,\n      Do      La7 Re\nten piedad de nosotros.\nSol\nPorque sólo tú eres santo,\n       Do Sol\nsólo tú Señor,\nRe                        Sol\nsólo tú altísimo, Jesucristo,\nSim\ncon el Espíritu Santo\n      Do             La7 Re\nen la gloria de Dios Padre.\n\nDo Sim Lam Sol\nA – A – A - MÉN.",
     "author": "Ordinario de la Misa",
     "composer": "Melodía libre",
     "tiempos": [
@@ -314,10 +314,10 @@
     "favorite": false,
     "prefs": null,
     "createdAt": 1797288491793,
-    "updatedAt": 1797385771888
+    "updatedAt": 1797385816504
    },
    "deleted": false,
-   "updated_at": "2026-12-16T01:49:32.904Z"
+   "updated_at": "2026-12-16T01:50:16.863Z"
   },
   {
    "id": "seed-honor-y-gloria-a-ti-senor-jesus-aclamacion-de-cuaresma",
