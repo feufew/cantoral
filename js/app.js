@@ -530,7 +530,7 @@
         ${day.commemorations.map((c) => `<span class="pill">Conmemoración: ${esc(c.name)}</span>`).join('')}
         ${day.optional.map((c) => `<span class="pill">Memoria libre: ${esc(c.name)}</span>`).join('')}</div>
         ${day.verificar ? `<p class="warn" style="margin-top:10px">${esc(day.note)}</p>` : ''}
-        <div class="row" style="margin-top:14px"><a class="btn" href="${esc(C.readingsUrl(S.settings.readingsTemplate, tk))}" target="_blank" rel="noopener">Lecturas del día ↗</a>
+        <div class="row" style="margin-top:14px"><a class="btn primary" href="#/lecturas/${tk}">Lecturas del día</a>
         <a class="btn" href="#/calendario/${tk}">Ver en el calendario</a></div>
       </section>
       <div class="section-title"><h2>Próximo domingo</h2><span class="muted">${esc(fmtDate(sunK, { day: 'numeric', month: 'long' }))}</span></div>
@@ -538,7 +538,7 @@
         <h3>${esc(sun.celebration)}</h3>
         <p class="muted" style="margin:0 0 10px">${esc(sun.seasonName)} · Ciclo ${sun.cycle} · Color ${COLOR_NAME[sun.color].toLowerCase()}</p>
         <div class="row"><button class="btn primary editor-only" id="prepSunday">Preparar repertorio del domingo</button>
-        <a class="btn" href="${esc(C.readingsUrl(S.settings.readingsTemplate, sunK))}" target="_blank" rel="noopener">Lecturas ↗</a></div>
+        <a class="btn" href="#/lecturas/${sunK}">Lecturas</a></div>
         <div class="section-title"><h3 style="margin:0">Cantos recomendados</h3></div>
         ${recommendHTML(sun, 2)}
       </div>
@@ -1284,7 +1284,7 @@
         <button class="btn" id="slPrint">Exportar PDF</button><button class="btn" id="slSuggest">Sugerir cantos</button><button class="btn danger" id="slDel">Eliminar</button>
       </div>
       ${day ? `<div class="card" style="border-left:5px solid ${COLOR_VAR[day.color]};margin-bottom:14px;padding:12px 16px"><b>${esc(day.celebration)}</b> <span class="muted small">· ${esc(day.seasonName)} · ${esc(day.rankLabel)} · Ciclo ${day.cycle} · Color ${COLOR_NAME[day.color].toLowerCase()}</span>
-        · <a class="small" href="${esc(C.readingsUrl(S.settings.readingsTemplate, sl.date))}" target="_blank" rel="noopener">Lecturas ↗</a></div>` : ''}
+        · <a class="small" href="#/lecturas/${sl.date}">Lecturas</a></div>` : ''}
       <div id="items"></div>
       <div class="card" style="margin-top:14px"><h3>Agregar canto</h3><input type="search" id="addQ" placeholder="Buscar canción para agregar…" style="width:100%"><div class="add-results song-list" id="addRes"></div></div>
       <label class="field" style="margin-top:14px">Notas del repertorio<textarea id="slNotes" rows="3" placeholder="Indicaciones para el coro, solistas, ensayo…">${esc(sl.notes || '')}</textarea></label>`;
@@ -1355,7 +1355,7 @@
       <div class="row" style="margin:6px 0 14px"><span class="muted">${sl.date ? esc(fmtDate(sl.date)) : 'Sin fecha'}</span><span class="spacer"></span>
         ${sl.items.length ? `<a class="btn primary" href="#/cancion/${sl.items[0].songId}?rep=${sl.id}&i=0">▶ Iniciar</a>` : ''}<button class="btn" id="slPrint">Exportar PDF</button></div>
       ${day ? `<div class="card" style="border-left:5px solid ${COLOR_VAR[day.color]};margin-bottom:14px;padding:12px 16px"><b>${esc(day.celebration)}</b> <span class="muted small">· ${esc(day.seasonName)} · Ciclo ${day.cycle} · Color ${COLOR_NAME[day.color].toLowerCase()}</span>
-        · <a class="small" href="${esc(C.readingsUrl(S.settings.readingsTemplate, sl.date))}" target="_blank" rel="noopener">Lecturas ↗</a></div>` : ''}
+        · <a class="small" href="#/lecturas/${sl.date}">Lecturas</a></div>` : ''}
       ${sl.items.map((it, i) => {
         const s = S.byId.get(it.songId); const k = s ? M.parseKey(s.key) : null;
         return `<a class="set-item" style="text-decoration:none" href="#/cancion/${it.songId}?rep=${sl.id}&i=${i}"><span class="num">${i + 1}</span>
@@ -1845,15 +1845,104 @@
       ${day.commemorations.map((c) => `<p class="small" style="margin:4px 0">Conmemoración posible: ${esc(c.name)}</p>`).join('')}
       ${day.note ? `<p class="warn">${esc(day.note)}</p>` : ''}
       <div class="info-grid" style="margin:10px 0"><div><b>Ciclo dominical</b>${day.cycle}</div><div><b>Año ferial</b>${day.ferialYear}</div></div>
-      <div class="row"><a class="btn" href="${esc(C.readingsUrl(S.settings.readingsTemplate, k))}" target="_blank" rel="noopener">Lecturas del día ↗</a>
+      <div class="row"><a class="btn" href="#/lecturas/${k}">Abrir lecturas en grande</a>
       ${sets.length ? sets.map((x) => `<a class="btn" href="#/repertorio/${x.id}">Repertorio: ${esc(x.name)}</a>`).join('') : `<button class="btn primary editor-only" id="mkSet">Crear repertorio</button>`}</div>
-      <p class="muted small">Las lecturas se consultan en la fuente configurada en Ajustes. Si su diócesis celebra un propio, verifique con el Ordo local.</p>
+      <h3 style="margin-top:16px">Lecturas del día</h3><div id="dayLect"></div>
+      <p class="muted small">Si su diócesis celebra un propio, verifique con el Ordo local.</p>
       <h3 style="margin-top:16px">Cantos recomendados</h3>${recommendHTML(day, 3)}</div>`;
     const mk = $('#mkSet'); if (mk) mk.onclick = () => createSetlistForDay(k, true);
+    renderLect($('#dayLect'), k, () => !!$('#dayLect') && S.cal && S.cal.sel === k);
   }
 
-  /* ---------- Ajustes y respaldo ---------- */
-  routes.ajustes = () => {
+  /* ---------- Lecturas del día (dentro de la app) ---------- */
+  // Fuente: el «Reader» de Evangelizo.org, hecho para mostrar las lecturas en otros sitios (español, calendario romano).
+  // Solo entrega fechas cercanas (unos 30 días antes y después de hoy). Cada fecha consultada se guarda
+  // en este dispositivo para verla después sin internet, y al abrir la app se guardan las de los próximos 30 días.
+  const LECT_URL = 'https://feed.evangelizo.org/v2/reader.php?type=all&lang=SP&date=';
+  const LECT_ORD = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta', 'Sexta', 'Séptima', 'Octava', 'Novena', 'Décima'];
+  const lectTxt = (s) => new DOMParser().parseFromString('<div>' + String(s).replace(/\r?\n/g, ' ').replace(/<br\s*\/?>/gi, '\n') + '</div>', 'text/html').body.textContent;
+  /** Convierte la respuesta de la fuente en { title, items: [{ label, book, ref, text }] } (solo texto, nunca HTML ajeno). */
+  function parseLect(html) {
+    if (!html || /^\s*<!DOCTYPE|<html/i.test(html)) return null;
+    const chunks = html.split(/<br\s*\/?>\s*<br\s*\/?>\s*<br\s*\/?>/i).map((x) => x.trim()).filter(Boolean);
+    if (!chunks.length) return null;
+    let title = '';
+    const m0 = chunks[0].match(/^([\s\S]*?)<br\s*\/?>\s*<br\s*\/?>([\s\S]*)$/i);
+    if (m0 && !/<font/i.test(m0[1])) { title = lectTxt(m0[1]).trim(); chunks[0] = m0[2].trim(); }
+    const items = [];
+    for (const c of chunks) {
+      const m = c.match(/^([\s\S]*?)<br\s*\/?>([\s\S]*)$/i); if (!m) continue;
+      const fm = m[1].match(/<font[^>]*>([\s\S]*?)<\/font>/i);
+      const book = lectTxt(m[1].replace(/<font[\s\S]*<\/font>/i, '')).replace(/\s+/g, ' ').trim();
+      const ref = fm ? lectTxt(fm[1]).trim().replace(/\.$/, '') : '';
+      const text = lectTxt(m[2]).replace(/[ \t]*\n[ \t]*/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+      if (book || text) items.push({ book, ref, text });
+    }
+    let n = 0;
+    items.forEach((it) => { it.label = /^Salmo/i.test(it.book) ? 'Salmo responsorial' : /^Evangelio/i.test(it.book) ? 'Evangelio' : (LECT_ORD[n++] || 'Otra') + ' lectura'; });
+    return items.length ? { title, items } : null;
+  }
+  /** Lecturas de una fecha (AAAA-MM-DD): las guardadas en este dispositivo o, con internet, de la fuente. */
+  async function getLect(k, fresh) {
+    const saved = await DB.getKV('lect:' + k, null);
+    if (saved && !fresh) return saved;
+    const err = (code) => Object.assign(new Error(code), { code });
+    if (!navigator.onLine) { if (saved) return saved; throw err('offline'); }
+    let r; try { r = await fetch(LECT_URL + k.replace(/-/g, ''), { cache: 'no-store' }); } catch (e) { if (saved) return saved; throw err('offline'); }
+    if (!r.ok) { if (saved) return saved; throw err('error'); }
+    const p = parseLect(await r.text());
+    if (!p) { if (saved) return saved; throw err('range'); }
+    p.date = k; p.at = Date.now();
+    await DB.setKV('lect:' + k, p);
+    return p;
+  }
+  /** Con internet, guarda una vez al día las lecturas de hoy y de los próximos 30 días (para tenerlas sin conexión). */
+  async function prefetchLect() {
+    if (!navigator.onLine || (await DB.getKV('lectPrefetch', '')) === todayKey()) return;
+    const d = new Date(); let ok = 0;
+    for (let i = 0; i <= 30; i++) {
+      const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      d.setDate(d.getDate() + 1);
+      if (await DB.getKV('lect:' + k, null)) { ok++; continue; }
+      try { await getLect(k); ok++; } catch (e) { if (e.code === 'offline') return; }
+      await new Promise((r) => setTimeout(r, 400)); // sin apuro: no cargar la fuente
+    }
+    if (ok) await DB.setKV('lectPrefetch', todayKey());
+  }
+  const LECT_MSG = {
+    offline: 'Sin conexión: las lecturas de esta fecha todavía no están guardadas en este dispositivo. Se pueden ver sin internet las fechas que ya se abrieron y los próximos 30 días (se guardan solos al abrir la app con internet).',
+    range: 'La fuente de las lecturas solo entrega fechas cercanas: desde unos 30 días antes hasta 30 días después de hoy. Esta fecha no está disponible todavía (o ya pasó y no se guardó en este dispositivo).',
+    error: 'No se pudieron cargar las lecturas en este momento. Intente de nuevo en unos minutos.',
+  };
+  /** Dibuja las lecturas de la fecha k dentro de el (se ignora si mientras tanto se eligió otra fecha). */
+  async function renderLect(el, k, stillWanted) {
+    el.innerHTML = '<p class="muted small">Cargando lecturas…</p>';
+    let p;
+    try { p = await getLect(k); } catch (e) { if (!stillWanted || stillWanted()) el.innerHTML = `<p class="muted small lect-msg">${esc(LECT_MSG[e.code] || LECT_MSG.error)}</p>`; return; }
+    if (stillWanted && !stillWanted()) return;
+    el.innerHTML = `<div class="lect">${p.title ? `<p class="small muted lect-src">Lecturas de: <b>${esc(p.title)}</b></p>` : ''}
+      ${p.items.map((it) => `<section class="lect-item"><h3>${esc(it.label)}</h3><div class="lect-ref">${esc(it.book)}${it.ref ? ' ' + esc(it.ref) : ''}</div><div class="lect-text">${esc(it.text)}</div></section>`).join('')}
+      <p class="small muted lect-credit">Texto de las lecturas: evangelizo.org</p></div>`;
+  }
+  routes.lecturas = (parts) => {
+    const k = parts[0] && /^\d{4}-\d{2}-\d{2}$/.test(parts[0]) ? parts[0] : todayKey();
+    const day = getDay(k);
+    const shift = (n) => { const [y, m, d] = k.split('-').map(Number); const x = new Date(y, m - 1, d + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+    view().innerHTML = `<div class="lect-page">
+      <div class="row lect-nav"><a class="icon-btn" href="#/lecturas/${shift(-1)}" title="Día anterior" aria-label="Día anterior">‹</a>
+        <input type="date" id="lGo" value="${k}" title="Elegir fecha" aria-label="Elegir fecha">
+        <a class="icon-btn" href="#/lecturas/${shift(1)}" title="Día siguiente" aria-label="Día siguiente">›</a>
+        <a class="btn small" href="#/lecturas/${todayKey()}">Hoy</a><span class="spacer"></span><a class="btn small" href="#/calendario/${k}">Ver en el calendario</a></div>
+      <div class="card" style="border-top:6px solid ${COLOR_VAR[day.color]}">
+        <div class="muted small" style="text-transform:capitalize">${esc(fmtDate(k))}</div>
+        <h1 style="margin:6px 0">${esc(day.celebration)}</h1>
+        <div class="row"><span class="pill"><span class="dot" style="background:${COLOR_VAR[day.color]}"></span>${COLOR_NAME[day.color]}</span><span class="pill">${esc(day.seasonName)}</span><span class="pill">Ciclo ${day.cycle}</span><span class="pill">Año ${day.ferialYear}</span></div>
+        <div id="lectBox" style="margin-top:12px"></div></div></div>`;
+    $('#lGo').onchange = (e) => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) location.hash = '#/lecturas/' + e.target.value; };
+    renderLect($('#lectBox'), k, () => location.hash.startsWith('#/lecturas') && ($('#lGo') || {}).value === k);
+  };
+
+  /* ---------- Ajustes y respaldo ---------- */  routes.ajustes = () => {
     const st = S.settings;
     const opt = (v, l, cur) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(l)}</option>`;
     const editor = isEditor(); const gh = Cloud.kind() === 'github';
@@ -1890,8 +1979,7 @@
           <label class="small"><input type="checkbox" id="sAsc" ${st.ascensionSunday ? 'checked' : ''}> Ascensión trasladada al VII domingo de Pascua</label><br>
           <label class="small"><input type="checkbox" id="sCor" ${st.corpusSunday ? 'checked' : ''}> Corpus Christi trasladado al domingo</label><br>
           <label class="small"><input type="checkbox" id="sEcu" ${st.ecuador ? 'checked' : ''}> Incluir celebraciones propias de Ecuador</label><br><br>
-          <label class="field">Fuente de lecturas (plantilla de URL)<input type="url" id="sRead" value="${esc(st.readingsTemplate)}"></label>
-          <p class="small muted">Variables: {yyyy} año, {mm} mes, {dd} día, {yy} año corto. Ejemplo predeterminado: Vatican News en español.</p>
+
         </div>
       </div>
       <div class="card" style="margin-top:14px"><h3>Celebraciones locales (diócesis, parroquia, patronales)</h3>
@@ -1924,7 +2012,7 @@
     $('#sAsc').onchange = (e) => set('ascensionSunday', e.target.checked, true);
     $('#sCor').onchange = (e) => set('corpusSunday', e.target.checked, true);
     $('#sEcu').onchange = (e) => set('ecuador', e.target.checked, true);
-    $('#sRead').onchange = (e) => { if (!/^https?:\/\//.test(e.target.value)) return toast('La URL debe empezar por http(s)://'); set('readingsTemplate', e.target.value); };
+
     $('#cAdd').onclick = async () => {
       const d = Number($('#cD').value), m = Number($('#cM').value), name = $('#cN').value.trim();
       if (!name || !(m >= 1 && m <= 12) || !(d >= 1 && d <= new Date(2024, m, 0).getDate())) return toast('Complete día, mes y nombre válidos');
@@ -2067,6 +2155,9 @@
     // Aviso visible cuando no hay internet: se muestra lo que ya está guardado en este dispositivo.
     const net = () => { const b = $('#netBadge'); if (b) b.hidden = navigator.onLine; };
     window.addEventListener('online', net); window.addEventListener('offline', net); net();
+    // Lecturas de los próximos 30 días, guardadas para verlas sin internet.
+    setTimeout(() => prefetchLect().catch(() => {}), 4000);
+    window.addEventListener('online', () => prefetchLect().catch(() => {}));
     if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
   }
   window.CantoralApp = { S, search, recommend, renderLyrics, parseImportedText, Sync };
