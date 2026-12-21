@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-21T04:26:36.851Z",
+ "updated_at": "2026-12-21T04:52:41.233Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -23,6 +23,39 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-15T07:04:29.462Z"
+  },
+  {
+   "id": "17259d95-9136-42ec-8c11-2369bb64ec61",
+   "kind": "song",
+   "data": {
+    "id": "17259d95-9136-42ec-8c11-2369bb64ec61",
+    "title": "Venid y adoremos",
+    "lyrics": "Re           La7\n​Venid fieles todos\nSim        La\n​A belén marchemos\nSim        La\n​De gozo triunfantes​ \nMi          La7\n​Y llenos de amor\n\n     Re          Mim   Sim\n​Y al Rey  de los cie - los\n Mi7           La\n​Humilde   vereremos\n\nRe                            La\nVenid y adoremos, venid y adoremos,\nSol         La      Sol  La     Re\nvenid y adoremos a Cri--to el Señor.\n\nRe           La7\n​En pobre pesebre\nSim        La\nyace reclinado,\nSim        La\nal mundo ofreciendo \n   Mi          La7\neterna salvación,\n\n   Re      Mim   Sim\nel santo   Mesí - as, \nMi7           La\nel verbo humana-a-do\n\nRe           La7\nCantad jubilosas\nSim        La\ncélicas criaturas\nSim        La\nresuenen los cielos \nMi          La7\ncon nuestra canción\n\nRe            Mim   Sim\n¡Al Dios bondado  - so, \nMi7           La\ngloria en las alturas",
+    "author": "Marcos witt",
+    "composer": "",
+    "tiempos": [
+     "navidad"
+    ],
+    "celebraciones": [],
+    "momentos": [],
+    "key": "Do",
+    "chordsNote": "",
+    "rhythm": "",
+    "timeSignature": "4/4",
+    "bpm": 80,
+    "capo": 0,
+    "instruments": [],
+    "notes": "",
+    "tags": [],
+    "source": "usuario",
+    "sourceUrl": "",
+    "favorite": false,
+    "prefs": null,
+    "createdAt": 1797827204009,
+    "updatedAt": 1797828760202
+   },
+   "deleted": false,
+   "updated_at": "2026-12-21T04:52:41.233Z"
   },
   {
    "id": "3301c6fe-c97c-462e-9aca-db21e241696b",
