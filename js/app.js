@@ -370,6 +370,50 @@
         this.setStatus(navigator.onLine ? 'error' : 'offline', e.status ? e.message : '');
       } finally { this.pulling = false; }
     },
+    /** Compara los cambios sin publicar con lo publicado: [{ it, row, name, kindName, lost }]. No modifica nada. */
+    async pendingInfo() {
+      const rows = await Cloud.pullSince('', isEditor() ? this.editKey : '');
+      if (!rows.length) throw new Error('no se pudo leer lo publicado');
+      const pub = new Map(rows.filter((r) => !r.deleted && r.data).map((r) => [r.id, r]));
+      const KN = { song: 'Canto', setlist: 'Repertorio', doc: 'Documento', celebrations: 'Celebraciones propias' };
+      return Object.values(this.outbox).map((it) => {
+        const row = pub.get(it.id) || null; const d = it.deleted ? (row && row.data) || {} : it.data || {};
+        return { it, row, kindName: KN[it.kind] || it.kind, name: d.title || d.name || '', lost: !row && !it.deleted };
+      });
+    },
+    /** Quita los cambios sin publicar y deja esos elementos como están publicados (info viene de pendingInfo). */
+    async discard(info) {
+      if (this.flushing || this.pulling) throw new Error('se está sincronizando, intente en unos segundos');
+      clearTimeout(this.timer); this.pulling = true;
+      try {
+        for (const { it, row } of info) {
+          if (this.outbox[it.id] !== it) continue; // cambió mientras se confirmaba: no se toca
+          const id = it.id;
+          if (it.kind === 'song') {
+            const cur = S.byId.get(id); const s = row ? indexSong(Object.assign({}, row.data)) : null;
+            if (s) await DB.put('songs', clean(s)); else await DB.del('songs', id);
+            const f = await DB.getKV('audiofile:' + id, null);
+            if (f && !(s && s.audio && s.audio.path === f.path)) await DB.del('kv', 'audiofile:' + id);
+            S.songs = S.songs.filter((x) => x !== cur); S.byId.delete(id);
+            if (s) { S.songs.push(s); S.byId.set(id, s); }
+          } else if (it.kind === 'setlist') {
+            if (row) await DB.put('setlists', row.data); else await DB.del('setlists', id);
+            S.setlists = S.setlists.filter((x) => x.id !== id); if (row) S.setlists.push(row.data);
+          } else if (it.kind === 'doc') {
+            const meta = row ? Object.assign({}, row.data) : null; const b64 = meta && meta.b64; if (meta) delete meta.b64;
+            const f = await DB.getKV('docfile:' + id, null);
+            if (b64) await DB.setKV('docfile:' + id, { path: meta.path, buf: Cloud.unb64(b64) });
+            else if (f && !(meta && meta.path === f.path)) await DB.del('kv', 'docfile:' + id);
+            S.docs = S.docs.filter((x) => x.id !== id); if (meta) S.docs.push(meta);
+            await DB.setKV('docs', S.docs);
+          } else if (it.kind === 'celebrations') {
+            S.celebrations = (row && row.data.list) || []; await DB.setKV('celebrations', S.celebrations);
+          }
+          delete this.outbox[id]; await DB.setKV('outbox', this.outbox);
+        }
+      } finally { this.pulling = false; }
+      await this.pull();
+    },
     /** Publica toda la biblioteca de este dispositivo (útil la primera vez). */
     async publishAll() {
       S.songs.forEach((s) => { this.outbox[s.id] = { id: s.id, kind: 'song', data: clean(s), deleted: false }; });
@@ -1942,7 +1986,8 @@
     renderLect($('#lectBox'), k, () => location.hash.startsWith('#/lecturas') && ($('#lGo') || {}).value === k);
   };
 
-  /* ---------- Ajustes y respaldo ---------- */  routes.ajustes = () => {
+  /* ---------- Ajustes y respaldo ---------- */
+  routes.ajustes = () => {
     const st = S.settings;
     const opt = (v, l, cur) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(l)}</option>`;
     const editor = isEditor(); const gh = Cloud.kind() === 'github';
@@ -1956,6 +2001,7 @@
             <div class="row" style="margin-top:8px"><button class="btn" id="sKeyOk">Guardar y comprobar</button><button class="btn primary" id="sPub">Publicar toda mi biblioteca</button></div>
             <p class="small muted">${gh ? 'El token' : 'La clave'} se escribe una sola vez en cada dispositivo de un editor (${esc(EDITORS.join(', '))}). Sin ${gh ? 'él' : 'ella'}, nadie puede cambiar los cantos de los demás aunque entre como editor.${gh ? ' Los cambios llegan a los celulares del coro en 1 a 5 minutos.' : ''}</p>` : ''}
           <div class="row" style="margin-top:10px">${Cloud.enabled() ? '<button class="btn" id="sPull">Buscar cambios ahora</button>' : ''}<button class="btn" id="sLogout">Cerrar sesión</button></div>
+          <div id="sPend"></div>
         </div>
         <div class="card"><h3>Instalar la aplicación</h3>
           <p class="small">Instálela para abrirla como una app, con su propio ícono y sin conexión.</p>
@@ -2042,6 +2088,15 @@
     const ss2 = $('#syncState2'); const mirror = () => { const a = $('#syncState'); if (a && ss2) ss2.textContent = a.textContent; }; mirror();
     const mi = setInterval(mirror, 1000); S.cleanup.push(() => clearInterval(mi));
     $('#sLogout').onclick = logout;
+    // Cambios hechos en este dispositivo que no se han publicado: se pueden descartar
+    const drawPend = () => {
+      const box = $('#sPend'); if (!box) return;
+      const n = Cloud.enabled() ? Object.keys(Sync.outbox || {}).length : 0;
+      if (box.dataset.n === String(n)) return; box.dataset.n = n;
+      box.innerHTML = n ? `<div class="warn" style="margin-top:12px"><b>${n === 1 ? 'Hay 1 cambio' : 'Hay ' + n + ' cambios'} sin publicar en este dispositivo.</b><br><button class="btn small" id="sDiscard" style="margin-top:8px">Descartar los cambios de este dispositivo…</button></div>` : '';
+      if (n) $('#sDiscard').onclick = discardModal;
+    };
+    drawPend(); const pi = setInterval(drawPend, 1000); S.cleanup.push(() => clearInterval(pi));
     if ($('#sPull')) $('#sPull').onclick = () => Sync.pull();
     if ($('#sInstall')) $('#sInstall').onclick = installApp;
     if ($('#sKeyOk')) $('#sKeyOk').onclick = async () => {
@@ -2062,6 +2117,26 @@
     };
     if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then((e) => { $('#storageInfo').textContent = `Espacio usado: ${(e.usage / 1048576).toFixed(1)} MB de ${(e.quota / 1048576).toFixed(0)} MB disponibles.`; });
   };
+
+  /** Muestra qué cambios se van a descartar y pide confirmación. */
+  async function discardModal() {
+    if (!navigator.onLine) return toast('Necesita internet para volver a traer lo publicado');
+    toast('Comparando con lo publicado…');
+    let info; try { info = await Sync.pendingInfo(); } catch (e) { return toast('No se descartó nada: ' + (e.message || 'sin conexión')); }
+    if (!info.length) return toast('No hay cambios sin publicar');
+    const li = (x) => `<li>${esc(x.kindName)}${x.name ? ` <b>«${esc(x.name)}»</b>` : ''}</li>`;
+    const back = info.filter((x) => !x.lost), lost = info.filter((x) => x.lost);
+    modal(`<h2>Descartar los cambios de este dispositivo</h2>
+      ${back.length ? `<p>Volverán a quedar como están publicados:</p><ul>${back.map(li).join('')}</ul>` : ''}
+      ${lost.length ? `<p class="warn"><b>Se borrarán, porque nunca se publicaron y solo existen aquí:</b></p><ul>${lost.map(li).join('')}</ul>` : ''}
+      <p class="small muted">Lo publicado y los demás dispositivos no cambian. Esto no se puede deshacer.</p>
+      <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancelar</button><button class="btn danger" id="dcOk">Descartar</button></div>`, (box, close) => {
+      $('#dcOk', box).onclick = async (e) => {
+        e.target.disabled = true;
+        try { await Sync.discard(info); close(); toast('Listo: este dispositivo quedó como lo publicado'); } catch (err) { e.target.disabled = false; toast('No se pudo: ' + err.message); }
+      };
+    });
+  }
 
   /* ================= Tema y arranque ================= */
   function applyTheme() {
