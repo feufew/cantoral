@@ -1667,8 +1667,87 @@
       <div class="print-doc">${title ? `<h1>${esc(title)}</h1><div style="color:#555;margin-bottom:16px">${esc(subtitle)}</div>` : ''}
       ${mode === 'indice' ? `<table class="tbl">${items.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.m && MOMENTO[x.m] ? MOMENTO[x.m].name : '')}</td><td><b>${esc(x.s.title)}</b></td><td>${esc((() => { const k = M.parseKey(x.s.key); return k ? M.keyName(M.transposeKey(k, x.t), S.settings.notation) : ''; })())}</td></tr>`).join('')}</table>` : items.map((x, i) => songHTML(x, items.length > 1 ? i : -1)).join('')}
       <p style="color:#888;font-size:8pt;margin-top:24px">Cantoral Litúrgico · ${esc(new Date().toLocaleDateString('es-EC'))}</p></div>`;
+    if (mode !== 'indice' && items.length > 1) packPrint($('.print-doc', view()));
     $('#doPrint').onclick = () => window.print();
   };
+  /**
+   * Acomoda los cantos en hojas: si dos caben uno al lado del otro van en dos columnas
+   * (primero la columna izquierda, luego la derecha), siempre en el orden de la misa.
+   * Un canto con renglones muy largos va a lo ancho de la hoja. No cambia ningún canto.
+   */
+  function packPrint(doc) {
+    const W = 700, H = 930, GAP = 22, COL = (W - GAP) / 2, MINPT = 10; // hoja carta o A4 con márgenes de 12 mm
+    const songs = $$(':scope > .ps', doc); if (songs.length < 2) return;
+    const head = [...doc.children].filter((e) => !e.classList.contains('ps') && e.tagName !== 'P');
+    const foot = [...doc.children].filter((e) => e.tagName === 'P');
+    // medir cada canto: ancho natural (sin cortar renglones) y alto a lo ancho de una columna
+    const box = document.createElement('div'); box.className = 'print-doc pp-measure';
+    box.style.cssText = `position:absolute;left:-30000px;top:0;width:${W}px;padding:0;visibility:hidden`;
+    document.body.appendChild(box);
+    const headH = (() => { head.forEach((e) => box.appendChild(e.cloneNode(true))); const h = box.getBoundingClientRect().height; box.innerHTML = ''; return h; })();
+    const info = songs.map((el) => {
+      el.classList.remove('break');
+      const c = el.cloneNode(true); c.style.width = 'max-content'; c.style.display = 'flow-root'; box.appendChild(c);
+      // solo los renglones «tal cual» (acordes encima de la letra) no se pueden cortar; el resto se acomoda solo
+      const natural = Math.max(0, ...[...c.querySelectorAll('.ln.raw')].map((x) => x.scrollWidth));
+      let pt = 12; if (natural > COL) pt = Math.floor(12 * COL / natural * 10) / 10;
+      const half = pt >= MINPT;
+      if (!half) pt = natural > W ? Math.max(7, Math.floor(12 * W / natural * 10) / 10) : 12; // a lo ancho: se achica solo si no cabe en la hoja
+      c.style.width = (half ? COL : W) + 'px'; c.style.maxWidth = 'none'; if (pt < 12) c.querySelector('.song-body').style.setProperty('--lyric-size', pt + 'pt');
+      const h = c.getBoundingClientRect().height + 18; c.remove();
+      return { el, half, pt, h };
+    });
+    box.remove();
+    // repartir en hojas: franjas de dos columnas o cantos a lo ancho
+    const pages = []; let page = null, band = null, used = 0;
+    const newPage = () => { page = { bands: [], first: !pages.length }; pages.push(page); band = null; used = page.first ? headH : 0; };
+    const closeBand = () => { if (band) { used += Math.max(band.h[0], band.h[1]); band = null; } };
+    newPage();
+    for (const s of info) {
+      if (!s.half || s.h > H) { // a lo ancho (y si es más largo que una hoja, sigue en la siguiente)
+        closeBand();
+        if (used > (page.first ? headH : 0) && used + Math.min(s.h, H) > H) newPage();
+        page.bands.push({ full: s }); used += s.h; if (used > H) newPage();
+        continue;
+      }
+      if (!band) { if (used + s.h > H) newPage(); band = { cols: [[], []], h: [0, 0], c: 0 }; page.bands.push(band); }
+      if (band.h[band.c] + s.h > H - used) {
+        if (band.c === 0 && s.h <= H - used) band.c = 1; // pasa a la columna derecha
+        else { newPage(); band = { cols: [[], []], h: [0, 0], c: 0 }; page.bands.push(band); }
+      }
+      band.cols[band.c].push(s); band.h[band.c] += s.h;
+    }
+    closeBand();
+    // en cada franja, los cantos se reparten parejo entre las dos columnas, sin cambiar el orden
+    pages.forEach((p) => p.bands.forEach((b) => {
+      if (b.full) return;
+      const all = b.cols[0].concat(b.cols[1]); if (all.length < 2) return;
+      let best = 1, bestH = Infinity;
+      for (let k = 1; k < all.length; k++) {
+        const hl = all.slice(0, k).reduce((a, s) => a + s.h, 0), hr = all.slice(k).reduce((a, s) => a + s.h, 0);
+        if (Math.max(hl, hr) < bestH) { bestH = Math.max(hl, hr); best = k; }
+      }
+      b.cols = [all.slice(0, best), all.slice(best)];
+    }));
+    // armar las hojas
+    const out = document.createDocumentFragment();
+    pages.filter((p) => p.bands.length).forEach((p, i) => {
+      const pg = document.createElement('div'); pg.className = 'pp-page';
+      if (i === 0) head.forEach((e) => pg.appendChild(e));
+      for (const b of p.bands) {
+        const d = document.createElement('div');
+        if (b.full) { d.className = 'pp-band one'; if (b.full.pt < 12) b.full.el.querySelector('.song-body').style.setProperty('--lyric-size', b.full.pt + 'pt'); d.appendChild(b.full.el); }
+        else {
+          d.className = 'pp-band two';
+          b.cols.forEach((col) => { const c = document.createElement('div'); c.className = 'pp-col'; col.forEach((s) => { if (s.pt < 12) s.el.querySelector('.song-body').style.setProperty('--lyric-size', s.pt + 'pt'); c.appendChild(s.el); }); d.appendChild(c); });
+        }
+        pg.appendChild(d);
+      }
+      out.appendChild(pg);
+    });
+    doc.innerHTML = ''; doc.appendChild(out); foot.forEach((e) => doc.lastElementChild.appendChild(e));
+    doc.classList.add('packed');
+  }
 
   /* ---------- Calendario ---------- */
   routes.calendario = (parts) => {

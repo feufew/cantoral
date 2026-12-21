@@ -305,3 +305,21 @@ body.has-player main { padding-bottom: 300px; }
 .player-dock select { padding: 3px 4px; font-size: 13px; border-radius: 8px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
 .audio-field audio { width: 100%; margin: 8px 0 4px; }
 body.has-player main { padding-bottom: 300px; }
+
+/* Impresión de repertorios: cantos lado a lado cuando caben */
+.print-doc.packed { width: 700px; max-width: 100%; box-sizing: content-box; }
+.print-doc .pp-band.two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; align-items: start; }
+.print-doc .pp-col { min-width: 0; }
+.print-doc .pp-band .ps { margin-bottom: 18px; }
+.print-doc .pp-band.two .ps { page-break-inside: avoid; break-inside: avoid; }
+.print-doc .pp-band.one .ps { page-break-inside: auto; break-inside: auto; }
+.print-doc .pp-page + .pp-page { border-top: 2px dashed #bbb; margin-top: 18px; padding-top: 18px; }
+.print-doc .pp-band .song-body { overflow: visible; }
+@media print {
+  @page { margin: 12mm; }
+  .print-doc.packed { width: auto; }
+  .print-doc .pp-page { break-after: page; page-break-after: always; }
+  .print-doc .pp-page:last-child { break-after: auto; page-break-after: auto; }
+  .print-doc .pp-page + .pp-page { border-top: 0; margin-top: 0; padding-top: 0; }
+}
+.print-doc .pp-band .ps { display: flow-root; }
