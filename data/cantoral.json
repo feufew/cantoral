@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-21T06:08:15.487Z",
+ "updated_at": "2026-12-21T06:17:45.076Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -91,6 +91,25 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-15T23:48:30.568Z"
+  },
+  {
+   "id": "6129df5b-6b2f-44e2-8d05-34dfb1312c05",
+   "kind": "doc",
+   "data": {
+    "id": "6129df5b-6b2f-44e2-8d05-34dfb1312c05",
+    "title": "Repertorio_Misa_24_Diciembre",
+    "tiempos": [
+     "navidad"
+    ],
+    "notes": "",
+    "fileName": "Repertorio_Misa_24_Diciembre_v7.docx",
+    "updatedAt": 1797833862440,
+    "createdAt": 1797833862440,
+    "path": "data/docs/6129df5b-6b2f-44e2-8d05-34dfb1312c05-1797833862440.docx",
+    "size": 30513
+   },
+   "deleted": false,
+   "updated_at": "2026-12-21T06:17:45.076Z"
   },
   {
    "id": "6cb29742-0273-4c26-99b1-e99cca89af67",
