@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-16T01:51:15.942Z",
+ "updated_at": "2026-12-21T04:25:19.994Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -99,24 +99,9 @@
   {
    "id": "951e9219-3187-4b93-bea7-c0723e7b169e",
    "kind": "doc",
-   "data": {
-    "id": "951e9219-3187-4b93-bea7-c0723e7b169e",
-    "title": "Cantos_Cuarto_Domingo_de_Adviento_con_acordes",
-    "tiempos": [
-     "adviento"
-    ],
-    "notes": "",
-    "fileName": "Cantos_Cuarto_Domingo_de_Adviento_con_acordes.docx",
-    "updatedAt": 1797369984911,
-    "createdAt": 1797317079021,
-    "path": "data/docs/951e9219-3187-4b93-bea7-c0723e7b169e-1797317079021.docx",
-    "size": 42076,
-    "edits": {
-     "1 CORONA DE ADVIENTO HOY SE ENCIENDE UNA LLAMA": "Corona de Adviento  |  Tonalidad sugerida: Sol mayor (G)\nIntroducción: G – D – Em – C    •    Acompañamiento: Balada serena en 4/4; arpegio suave o rasgueo lento.\nG                 D\nHoy se enciende una llama\nEm                C\nen la corona de Adviento:\nG                 D\nque arda nuestra esperanza\nC                 D       G\nen el corazón despierto;\nEm                C\ny al calor de la Madre\nAm          D       G\ncaminemos este tiempo.\nG                 D\n1. Un primer lucero se enciende\nEm                C\nanunciando al Rey que viene:\nG                 D\npreparad corazones,\nC                 D       G\nallánense los senderos.\nG                 D\n2. Crecen nuestros anhelos al ver\nEm                C\nla segunda llama nacer.\nG                 D\nComo dulce rocío vendrá\nC                 D       G\nel Mesías hecho Niño.\nG                 D\n3. Nuestro gozo hoy quiere cantar\nEm                C\npor ver tres luceros brillar.\nG                 D\nCon María esperamos al Niño\nC                 D       G\ncon alegría.\nG                 D\n4. Huyen las tinieblas al ver\nEm                C\ncuatro llamas resplandecer.\nG                 D\nYa la gloria está cerca,\nC                 D       G\nlevanten los corazones."
-    }
-   },
-   "deleted": false,
-   "updated_at": "2026-12-15T21:26:26.117Z"
+   "data": null,
+   "deleted": true,
+   "updated_at": "2026-12-21T04:25:19.994Z"
   },
   {
    "id": "af5cf94a-f9b5-4240-87b5-0d01bd9bc202",
