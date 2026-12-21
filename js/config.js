@@ -14,6 +14,6 @@ window.CANTORAL_CONFIG = {
   supabaseUrl: '',
   supabaseAnonKey: '',
 
-  editorUser: 'erwin',  // único usuario que puede crear y editar
+  editorUsers: ['erwin', 'freddy'],  // usuarios que pueden crear y editar
   viewerUser: 'coro',   // usuario de solo lectura
 };

@@ -131,10 +131,13 @@
   }
   /* ---------- Usuarios (sin contraseña) ---------- */
   const CFG = window.CANTORAL_CONFIG || {};
-  const EDITOR = (CFG.editorUser || 'erwin').toLowerCase();
+  // Usuarios que pueden crear y editar (config.js: editorUsers). «editorUser» se mantiene por compatibilidad.
+  const EDITORS = uniq([].concat(CFG.editorUsers || [], CFG.editorUser || [], CFG.editorUsers || CFG.editorUser ? [] : ['erwin']).map((x) => String(x).trim().toLowerCase()).filter(Boolean));
+  const EDITOR = EDITORS[0];
+  const EDITOR_NAMES = EDITORS.map((x) => '«' + x + '»').join(' o ');
   const VIEWER = (CFG.viewerUser || 'coro').toLowerCase();
-  const isEditor = () => S.user === EDITOR;
-  function guardEditor() { if (isEditor()) return true; toast('Solo el usuario «' + EDITOR + '» puede hacer cambios'); return false; }
+  const isEditor = () => EDITORS.includes(S.user);
+  function guardEditor() { if (isEditor()) return true; toast('Solo ' + EDITOR_NAMES + ' pueden hacer cambios'); return false; }
 
   async function saveSong(s, touch = true, extra) {
     if (!guardEditor()) return s;
@@ -502,7 +505,7 @@
     const [path, qs] = hash.split('?');
     const parts = path.split('/').map(decodeURIComponent);
     const params = Object.fromEntries(new URLSearchParams(qs || ''));
-    if (['editar', 'importar'].includes(parts[0]) && !isEditor()) { toast('Solo el usuario «' + EDITOR + '» puede agregar o editar cantos'); location.replace('#/inicio'); return; }
+    if (['editar', 'importar'].includes(parts[0]) && !isEditor()) { toast('Solo ' + EDITOR_NAMES + ' pueden agregar o editar cantos'); location.replace('#/inicio'); return; }
     const r = routes[parts[0]] || routes.inicio;
     $$('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.r === (parts[0] === 'documento' ? 'documentos' : parts[0]) &&!(parts[0] === 'editar' && parts[1] !== 'nuevo')));
     $('#sidebar').classList.remove('open'); $('#scrim').classList.remove('show');
@@ -1860,9 +1863,9 @@
           <p>Sesión: <b>${esc(S.user)}</b> · ${editor ? 'puede agregar y editar cantos' : 'solo lectura'}</p>
           <p class="small" id="syncState2"></p>
           ${!Cloud.enabled() ? '<p class="warn">La sincronización no está configurada: los datos quedan solo en este dispositivo. Siga la guía <b>GUIA-CONFIGURACION.md</b> para que los cambios de Erwin lleguen a todos.</p>' : ''}
-          ${editor && Cloud.enabled() ? `<label class="field">${gh ? 'Token de GitHub' : 'Clave de edición'} (solo en los dispositivos de Erwin)<input type="password" id="sKey" value="${esc(Sync.editKey)}" autocomplete="off" placeholder="${gh ? 'github_pat_…' : 'La misma que puso en Supabase'}"></label>
+          ${editor && Cloud.enabled() ? `<label class="field">${gh ? 'Token de GitHub' : 'Clave de edición'} (solo en los dispositivos de los editores)<input type="password" id="sKey" value="${esc(Sync.editKey)}" autocomplete="off" placeholder="${gh ? 'github_pat_…' : 'La misma que puso en Supabase'}"></label>
             <div class="row" style="margin-top:8px"><button class="btn" id="sKeyOk">Guardar y comprobar</button><button class="btn primary" id="sPub">Publicar toda mi biblioteca</button></div>
-            <p class="small muted">${gh ? 'El token' : 'La clave'} se escribe una sola vez en cada dispositivo de Erwin. Sin ${gh ? 'él' : 'ella'}, nadie puede cambiar los cantos de los demás aunque escriba «${EDITOR}» al entrar.${gh ? ' Los cambios llegan a los celulares del coro en 1 a 5 minutos.' : ''}</p>` : ''}
+            <p class="small muted">${gh ? 'El token' : 'La clave'} se escribe una sola vez en cada dispositivo de un editor (${esc(EDITORS.join(', '))}). Sin ${gh ? 'él' : 'ella'}, nadie puede cambiar los cantos de los demás aunque entre como editor.${gh ? ' Los cambios llegan a los celulares del coro en 1 a 5 minutos.' : ''}</p>` : ''}
           <div class="row" style="margin-top:10px">${Cloud.enabled() ? '<button class="btn" id="sPull">Buscar cambios ahora</button>' : ''}<button class="btn" id="sLogout">Cerrar sesión</button></div>
         </div>
         <div class="card"><h3>Instalar la aplicación</h3>
@@ -2003,7 +2006,7 @@
     $('#loginForm').onsubmit = async (e) => {
       e.preventDefault();
       const u = $('#loginUser').value.trim().toLowerCase();
-      if (u !== EDITOR && u !== VIEWER) { $('#loginMsg').textContent = 'Usuario no válido.'; return; }
+      if (!EDITORS.includes(u) && u !== VIEWER) { $('#loginMsg').textContent = 'Usuario no válido.'; return; }
       S.user = u; await DB.setKV('user', u);
       setRoleClasses();
       if (location.hash && location.hash !== '#/inicio') location.hash = '#/inicio'; else route();
@@ -2045,7 +2048,7 @@
       return;
     }
     S.user = await DB.getKV('user', null);
-    if (S.user && S.user !== EDITOR && S.user !== VIEWER) S.user = null;
+    if (S.user && !EDITORS.includes(S.user) && S.user !== VIEWER) S.user = null;
     applyTheme();
     setRoleClasses();
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); S.installEvt = e; $('#installBtn').hidden = false; });

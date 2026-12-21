@@ -1,5 +1,5 @@
 // Service worker: permite instalar el Cantoral y usarlo sin conexión (cuando se sirve por http(s)).
-const CACHE = 'cantoral-v29';
+const CACHE = 'cantoral-v30';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/config.js', 'js/music.js', 'js/calendar.js', 'js/seed.js', 'js/db.js', 'js/docx.js', 'js/pdftext.js', 'js/paste.js', 'js/sync.js', 'js/app.js',
   'manifest.webmanifest', 'icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 // Lector de PDF (versión fija, nunca cambia): se guarda la primera vez que se usa, para leer PDF sin internet.
