@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-21T05:22:11.773Z",
+ "updated_at": "2026-12-21T05:51:45.107Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -188,6 +188,37 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-15T06:44:08.614Z"
+  },
+  {
+   "id": "c54734ff-0546-4532-8a72-5e8cf9e23c59",
+   "kind": "song",
+   "data": {
+    "id": "c54734ff-0546-4532-8a72-5e8cf9e23c59",
+    "title": "Gloria In Excelsis Deo",
+    "lyrics": "Re            Sol      Re\nGloria, cantan los querubes\n              La   Re\nEn los campos de Belén\nRe            Sol      Re\nY el eco, de valle en valle\n              La   Re\nRepiten una y otra vez\n\n\nRe  Si7MimLaReSolMimLa  Re  Sim  Mim  La\nGlo ooooooooooooo   ooooria, In Excelsis De - o.\nRe  Si7 Mim La Re Sol Mim La Re Sim Mim  La  Re\nGlo ooooooooooooo   ooooria, In Excelsis De - o.\n\n\nRe            Sol      Re\nPastores que custodiaban\n              La   Re\nLas campiñas de Belén\nRe            Sol      Re\nCon querubes, entonaban\n              La   Re\nCantares al niño Rey\n\n\nRe  Si7 Mim La Re Sol Mim La Re Sim Mim La\nGlo ooooooooooooo   ooooria, In Excelsis De - o.\nRe  Si7 Mim La Re Sol Mim La Re Sim Mim  La  Re\nGlo ooooooooooooo   ooooria, In Excelsis De - o.\n\n\nRe            Sol      Re\nGloria, dicen en voz suave\n              La   Re\nGloria a Jesús, rey del amor\nRe            Sol      Re\nPaz en la tierra a aquel que sabe\n              La   Re\nServir a Dios con santo ardor\n\n\nRe  Si7 Mim La Re Sol Mim La Re Sim Mim La\nGlo ooooooooooooo   ooooria, In Excelsis De - o.\nRe  Si7 Mim La Re Sol Mim La Re Sim Mim  La  Re\nGlo ooooooooooooo   ooooria, In Excelsis De - o.\n\n\nRe            Sol      Re\nVenid a cantar, mortales\n              La   Re\nQue, en el pesebre, hallaréis\nRe            Sol      Re\nAl que nos libró de males\n              La   Re\nAl que es de los reyes, Rey\n\n\nRe  Si7 Mim La Re Sol Mim La Re Sim Mim La\nGlo ooooooooooooo   ooooria, In Excelsis De - o.\nRe  Si7 Mim La Re Sol Mim La Re Sim Mim  La  Re\nGlo ooooooooooooo   ooooria, In Excelsis De - o.",
+    "author": "Anonimo",
+    "composer": "",
+    "tiempos": [],
+    "celebraciones": [],
+    "momentos": [],
+    "key": "Re",
+    "chordsNote": "",
+    "rhythm": "",
+    "timeSignature": "4/4",
+    "bpm": 80,
+    "capo": 0,
+    "instruments": [],
+    "notes": "",
+    "tags": [],
+    "source": "usuario",
+    "sourceUrl": "",
+    "favorite": false,
+    "prefs": null,
+    "createdAt": 1797830797599,
+    "updatedAt": 1797832304094
+   },
+   "deleted": false,
+   "updated_at": "2026-12-21T05:51:45.107Z"
   },
   {
    "id": "cbdcabc3-141c-4aaf-8270-e2c808670f63",
