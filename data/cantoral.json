@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-21T05:51:45.107Z",
+ "updated_at": "2026-12-21T05:51:50.011Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -160,13 +160,18 @@
       "songId": "6cb29742-0273-4c26-99b1-e99cca89af67",
       "momento": "ofertorio",
       "transpose": 0
+     },
+     {
+      "songId": "seed-gloria-a-dios-en-el-cielo",
+      "momento": "gloria",
+      "transpose": 0
      }
     ],
     "createdAt": 1797827188008,
-    "updatedAt": 1797830530738
+    "updatedAt": 1797832308982
    },
    "deleted": false,
-   "updated_at": "2026-12-21T05:22:11.773Z"
+   "updated_at": "2026-12-21T05:51:50.011Z"
   },
   {
    "id": "8de481fb-3e49-4eb2-98d0-531c4b5ca592",
