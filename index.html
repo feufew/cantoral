@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es" data-theme="dark">
 <head>
   <meta charset="utf-8">
@@ -26,7 +26,7 @@
         return Promise.all(p).catch(function () {});
       };
       var tries = Number(sessionStorage.getItem(KEY) || 0);
-      if (tries < 1) { sessionStorage.setItem(KEY, String(tries + 1)); clearAppCache().then(function () { location.reload(); }); return; }
+      if (tries < 1 && navigator.onLine) { sessionStorage.setItem(KEY, String(tries + 1)); clearAppCache().then(function () { location.reload(); }); return; }
       var v = document.getElementById('view');
       document.body.classList.add('logged-out');
       if (v) v.innerHTML = '<div class="login"><h1>La aplicación no terminó de cargar</h1><p class="muted">Revise su conexión a internet y pulse «Reparar». Sus cantos y datos no se borran.</p>'
@@ -69,6 +69,7 @@
         <div class="search-wrap">
           <input id="globalSearch" type="search" placeholder="Buscar por título, letra, autor, tonalidad, etiqueta…" autocomplete="off" aria-label="Buscar canciones">
         </div>
+        <span class="net-badge" id="netBadge" hidden title="Sin internet: se muestra lo que ya está guardado en este dispositivo">⚡ Sin conexión</span>
         <button class="icon-btn" id="themeBtn" aria-label="Cambiar modo claro/oscuro" title="Modo claro / oscuro">◐</button>
       </header>
       <main id="view" class="view" tabindex="-1"></main>

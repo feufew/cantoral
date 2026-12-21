@@ -330,3 +330,7 @@ body.has-player main { padding-bottom: 300px; }
 .print-doc .ps.pp-split .song-body .ln.section { break-after: avoid; }
 .print-doc .song-body .ln.raw.ch-line { color: #8a3d00; }
 .print-doc .ps.pp-split .song-body .ln.empty { break-after: avoid; }
+/* Aviso de «sin conexión» en la barra superior */
+.net-badge { flex: none; font-size: .78rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #8a3d00; color: #fff; white-space: nowrap; }
+.net-badge[hidden] { display: none; }
+@media print { .net-badge { display: none !important; } }

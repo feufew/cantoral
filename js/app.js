@@ -63,13 +63,17 @@
   async function getAudioUrl(s) {
     const a = s.audio; if (!a) throw new Error('Este canto no tiene audio');
     let f = await DB.getKV('audiofile:' + s.id, null);
-    if (!(f && f.buf && f.path === a.path)) {
+    if (!(f && f.buf && f.path === a.path) && !(f && f.buf && !navigator.onLine)) {
       if (!(isRepoPath(a.path) && Cloud.enabled() && Cloud.supportsFiles())) throw new Error('El audio no está en este dispositivo.');
-      if (!navigator.onLine) throw new Error('Sin conexión: el audio se descargará cuando haya internet.');
-      const r = await fetch(Cloud.fileUrl(a.path), { cache: 'no-store' });
+      if (!navigator.onLine) throw new Error('Sin conexión: este audio todavía no se guardó en este dispositivo. Se guardará solo la próxima vez que haya internet.');
+      let r; try { r = await fetch(Cloud.fileUrl(a.path), { cache: 'no-store' }); } catch (e) {
+        if (f && f.buf) r = null; else throw new Error('Sin conexión: este audio todavía no se guardó en este dispositivo.');
+      }
+      if (!r) { /* sin red: se usa el audio guardado */ } else {
       if (!r.ok) throw new Error(r.status === 404 ? 'El audio todavía se está publicando. Intente de nuevo en unos minutos.' : 'No se pudo descargar el audio (' + r.status + ')');
       f = { path: a.path, buf: await r.arrayBuffer(), type: a.type };
       await DB.setKV('audiofile:' + s.id, f);
+      }
     }
     if (S.audioUrl) URL.revokeObjectURL(S.audioUrl);
     S.audioUrl = URL.createObjectURL(new Blob([f.buf], { type: a.type || 'audio/mpeg' }));
@@ -197,7 +201,10 @@
     if (f && f.buf && f.path === d.path) return f.buf;
     if (isRepoPath(d.path) && Cloud.enabled() && Cloud.supportsFiles()) {
       if (!navigator.onLine && f && f.buf) return f.buf;
-      const r = await fetch(Cloud.fileUrl(d.path), { cache: 'no-store' });
+      let r; try { r = await fetch(Cloud.fileUrl(d.path), { cache: 'no-store' }); } catch (e) {
+        if (f && f.buf) return f.buf;
+        throw new Error('Sin conexión: este documento todavía no se guardó en este dispositivo. Se guardará solo la próxima vez que haya internet.');
+      }
       if (!r.ok) throw new Error(r.status === 404 ? 'El documento todavía se está publicando. Intente de nuevo en unos minutos.' : 'No se pudo descargar el documento (' + r.status + ')');
       const buf = await r.arrayBuffer();
       await DB.setKV('docfile:' + d.id, { path: d.path, buf });
@@ -285,6 +292,27 @@
         this.setStatus(e.status === 401 || e.status === 403 || /row-level security/i.test(e.message) ? 'nokey' : (navigator.onLine ? 'error' : 'pending'), e.status ? e.message : '');
       } finally { this.flushing = false; }
     },
+    /** Guarda en este dispositivo los documentos y audios que aún no tiene, para abrirlos sin internet. */
+    async prefetchFiles() {
+      if (this.prefetching || !Cloud.enabled() || !Cloud.supportsFiles() || !navigator.onLine) return;
+      this.prefetching = true; this.have = this.have || new Set();
+      try {
+        const want = [...S.docs.filter((d) => isRepoPath(d.path)).map((d) => ['docfile:' + d.id, d.path]),
+          ...S.songs.filter((s) => s.audio && isRepoPath(s.audio.path)).map((s) => ['audiofile:' + s.id, s.audio.path, s.audio.type])];
+        for (const [key, path, type] of want) {
+          if (!navigator.onLine) break;
+          if (this.have.has(key + '|' + path)) continue;
+          const f = await DB.getKV(key, null);
+          if (f && f.buf && f.path === path) { this.have.add(key + '|' + path); continue; }
+          try {
+            const r = await fetch(Cloud.fileUrl(path), { cache: 'no-store' });
+            if (!r.ok) continue; // todavía publicándose: se intenta en la próxima sincronización
+            const o = { path, buf: await r.arrayBuffer() }; if (type) o.type = type;
+            await DB.setKV(key, o); this.have.add(key + '|' + path);
+          } catch (e) { /* sin red: se intenta después */ }
+        }
+      } finally { this.prefetching = false; }
+    },
     /** Descarga los cambios publicados por Erwin y los aplica en este dispositivo. */
     async pull() {
       if (!Cloud.enabled() || this.pulling) return;
@@ -334,6 +362,7 @@
         this.lastAt = new Date();
         this.setStatus(Object.keys(this.outbox).length ? (this.editKey ? 'pending' : 'nokey') : 'ok');
         if (changed) onRemoteChange();
+        this.prefetchFiles();
       } catch (e) {
         this.setStatus(navigator.onLine ? 'error' : 'offline', e.status ? e.message : '');
       } finally { this.pulling = false; }
@@ -2000,7 +2029,7 @@
       if (window.cantoralRepair) { window.cantoralRepair(reason); return; }
       // Página antigua sin el reparador: borrar la copia guardada de la app y recargar una vez (los datos no se borran).
       const tries = Number(sessionStorage.getItem('cantoral-repair') || 0);
-      if (tries < 1) {
+      if (tries < 1 && navigator.onLine) { // sin internet no se borra la copia guardada: es lo único que permite abrir la app
         sessionStorage.setItem('cantoral-repair', '1');
         try {
           if (navigator.serviceWorker) await Promise.all((await navigator.serviceWorker.getRegistrations()).map((r) => r.unregister()));
@@ -2032,6 +2061,9 @@
     document.addEventListener('keydown', (e) => { if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); gs.focus(); } });
     route();
     if (S.user) startSync();
+    // Aviso visible cuando no hay internet: se muestra lo que ya está guardado en este dispositivo.
+    const net = () => { const b = $('#netBadge'); if (b) b.hidden = navigator.onLine; };
+    window.addEventListener('online', net); window.addEventListener('offline', net); net();
     if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
   }
   window.CantoralApp = { S, search, recommend, renderLyrics, parseImportedText, Sync };
