@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-21T06:17:45.076Z",
+ "updated_at": "2026-12-21T06:21:11.596Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -334,6 +334,37 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-15T07:02:11.286Z"
+  },
+  {
+   "id": "d839a65b-4b34-454b-b73c-f235d7aa8eda",
+   "kind": "song",
+   "data": {
+    "id": "d839a65b-4b34-454b-b73c-f235d7aa8eda",
+    "title": "Aleluya (Nro.1)",
+    "lyrics": "Re         Fam#  SolLa Re\nAleluya, aleluya, a  leluya.\nRe         Fam#  Sol La Re\nAleluya, aleluya, aleluya.",
+    "author": "",
+    "composer": "",
+    "tiempos": [],
+    "celebraciones": [],
+    "momentos": [],
+    "key": "Re",
+    "chordsNote": "",
+    "rhythm": "",
+    "timeSignature": "4/4",
+    "bpm": 80,
+    "capo": 0,
+    "instruments": [],
+    "notes": "",
+    "tags": [],
+    "source": "usuario",
+    "sourceUrl": "",
+    "favorite": false,
+    "prefs": null,
+    "createdAt": 1797833883068,
+    "updatedAt": 1797834070578
+   },
+   "deleted": false,
+   "updated_at": "2026-12-21T06:21:11.596Z"
   },
   {
    "id": "seed-aleluya-aclamacion-al-evangelio",
