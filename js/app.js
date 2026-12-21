@@ -661,7 +661,7 @@
       if (widest > avail && avail > 0) box.style.setProperty('--raw-scale', Math.max(0.55, Math.floor((avail / widest) * 100) / 100));
     };
     requestAnimationFrame(go);
-    if (!box._fitRaw) { box._fitRaw = true; window.addEventListener('resize', () => { if (box.isConnected) go(); }); }
+    if (!box._fitRaw) { box._fitRaw = true; if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (box.isConnected) go(); }); window.addEventListener('resize', () => { if (box.isConnected) go(); }); }
   }
   /** ¿El texto tiene acordes en su propia línea, encima de la letra (como se pegó)? */
   const isRawChords = (src) => String(src || '').split('\n').some((l) => l.trim() && !l.includes('[') && M.isChordLine(l));
@@ -2135,6 +2135,8 @@
       view().innerHTML = `<div class="empty-state"><h2>No se pudo abrir la base de datos</h2><p>${esc(e.message || e)}</p><p>Use un navegador actualizado (Chrome, Edge, Firefox o Safari) y no esté en modo privado restrictivo.</p></div>`;
       return;
     }
+    // La letra de los cantos se carga antes de dibujar: las medidas (achicar para que quepa, imprimir) dependen de ella.
+    if (document.fonts && document.fonts.load) await Promise.race([Promise.all(['16px', '700 16px'].map((f) => document.fonts.load(f + " 'Cantoral Mono'"))).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
     S.user = await DB.getKV('user', null);
     if (S.user && !EDITORS.includes(S.user) && S.user !== VIEWER) S.user = null;
     applyTheme();

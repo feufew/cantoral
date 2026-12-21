@@ -216,7 +216,7 @@ body.rehearsal .view { max-width: none; padding-top: 8px; }
 /* Editor */
 .editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
 @media (max-width: 1000px) { .editor { grid-template-columns: 1fr; } }
-.editor textarea.lyrics { font-family: Consolas, "Cascadia Mono", Menlo, monospace; font-size: .92rem; min-height: 420px; line-height: 1.45; }
+.editor textarea.lyrics { font-family: 'Cantoral Mono', Consolas, Menlo, monospace; font-size: .92rem; min-height: 420px; line-height: 1.45; }
 .preview { max-height: 760px; overflow: auto; }
 .preview .song-body { padding-bottom: 20px; --lyric-size: 16px; }
 fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 0 0 12px; }
@@ -256,14 +256,14 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: .88rem; }
 .role-coro .doc-song-bar:not(:has([data-tr])), .role-coro #dChordBar:not(:has([data-tr])) { display: none !important; }
 
 /* Editar un canto dentro del documento */
-.docx-paper .doc-edited { font-family: Consolas, 'Courier New', monospace; margin: 0; }
+.docx-paper .doc-edited { font-family: 'Cantoral Mono', Consolas, 'Courier New', monospace; margin: 0; }
 .docx-paper .doc-edit { margin: 6px 0 14px; padding: 12px; border: 2px solid var(--accent); border-radius: 12px; background: #fffdf6; font-family: system-ui, 'Segoe UI', sans-serif; font-size: 14px; white-space: normal; color: #222; }
-.docx-paper .doc-edit textarea { width: 100%; box-sizing: border-box; font-family: Consolas, 'Courier New', monospace; font-size: 15px; line-height: 1.45; white-space: pre; overflow-x: auto; color: #111; background: #fff; border: 1px solid #ccc; border-radius: 8px; padding: 10px; tab-size: 4; }
+.docx-paper .doc-edit textarea { width: 100%; box-sizing: border-box; font-family: 'Cantoral Mono', Consolas, 'Courier New', monospace; font-size: 15px; line-height: 1.45; white-space: pre; overflow-x: auto; color: #111; background: #fff; border: 1px solid #ccc; border-radius: 8px; padding: 10px; tab-size: 4; }
 .doc-edited-tag { margin-left: auto; }
 
 /* Cantos pegados tal cual (acordes en su línea, encima de la letra) */
 .song-body { overflow-x: auto; }
-.song-body .ln.raw { font-family: Consolas, 'Cascadia Mono', 'Courier New', monospace; white-space: pre; text-align: left; margin: 0; }
+.song-body .ln.raw { font-family: 'Cantoral Mono', Consolas, 'Courier New', monospace; white-space: pre; text-align: left; margin: 0; }
 .song-body .ln.raw:not(.ch-line) { margin-bottom: .3em; }
 .song-body .ln.raw.ch-line { color: var(--chord); font-weight: 700; line-height: 1.15; }
 
@@ -345,3 +345,10 @@ body.has-player main { padding-bottom: 300px; }
 .lect-src { margin: 0; }
 .lect-credit { margin-top: 18px; }
 #dayLect .lect-text { font-size: .95rem; }
+
+/* Letra de ancho fijo incluida en la app: los acordes caen en la misma sílaba en cualquier dispositivo.
+   size-adjust le da el mismo ancho que Consolas (0,5498 em), para que en la computadora y al imprimir quepa lo mismo que antes. */
+@font-face { font-family: 'Cantoral Mono'; src: url('../fonts/CascadiaMono.ttf') format('truetype'); font-weight: 200 700; font-style: normal; font-display: block; size-adjust: 93.84%; }
+/* El teléfono no debe agrandar unos renglones sí y otros no */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.song-body .ln.raw { font-variant-ligatures: none; font-kerning: none; letter-spacing: 0; word-spacing: 0; }
