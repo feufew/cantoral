@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-21T04:52:41.233Z",
+ "updated_at": "2026-12-21T05:21:53.335Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -91,6 +91,41 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-15T23:48:30.568Z"
+  },
+  {
+   "id": "6cb29742-0273-4c26-99b1-e99cca89af67",
+   "kind": "song",
+   "data": {
+    "id": "6cb29742-0273-4c26-99b1-e99cca89af67",
+    "title": "Una estrella, desde el cielo",
+    "lyrics": "Mi                    Do#m\nUna estrella desde el cielo\n      La     Si7      Mi\nnos dirige hacia el portal\n                    Do#m\ndonde dicen que en Belén\n     La    Si7  Mi\nJesús ha nacido ya\n\nMi                  La\nVenid, venid a adorar\n     Fa#m      Si7             Mi\nentreguemosle nuestras ofrendas\n                     La\nVenid, venid a adorar\n         Si7                       Mi\nal Dios niño que está en el portal\n\n        Mi              Do#m\nNo le entregues los tesoros\n        La    Si7       Mi\nde este mundo tan hostil\n                     Do#m\nporque dándole tu amor\n     La       Si7    Mi\nel niñito harás feliz\nVenid venid…\n    Mi             Do#m\nSi tú no tienes riquezas\n        La   Si7         Mi\nno te tiene que importar\n                       Do#m\nPues el niño está contento\n        La     Si7     Mi\nsi le ofreces tu amistad",
+    "author": "Adela de la Fuente",
+    "composer": "",
+    "tiempos": [
+     "navidad"
+    ],
+    "celebraciones": [],
+    "momentos": [
+     "ofertorio"
+    ],
+    "key": "Mi",
+    "chordsNote": "",
+    "rhythm": "",
+    "timeSignature": "4/4",
+    "bpm": 80,
+    "capo": 0,
+    "instruments": [],
+    "notes": "",
+    "tags": [],
+    "source": "usuario",
+    "sourceUrl": "",
+    "favorite": false,
+    "prefs": null,
+    "createdAt": 1797830351248,
+    "updatedAt": 1797830512272
+   },
+   "deleted": false,
+   "updated_at": "2026-12-21T05:21:53.335Z"
   },
   {
    "id": "802789ba-a00e-4c28-8395-57c298ae7006",
