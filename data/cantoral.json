@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-21T06:39:44.177Z",
+ "updated_at": "2026-12-21T06:46:40.571Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -56,6 +56,41 @@
    },
    "deleted": false,
    "updated_at": "2026-12-21T04:52:41.233Z"
+  },
+  {
+   "id": "323b5e0a-f09d-46cd-aeab-14e92e4af403",
+   "kind": "song",
+   "data": {
+    "id": "323b5e0a-f09d-46cd-aeab-14e92e4af403",
+    "title": "Antón tiruriruriru",
+    "lyrics": "Do\nAntón tiruriruriru,\nSol7          Do\nAntón tirurirurá,\nDo\nAntón tiruriruriru,\nSol7          Do\nAntón tirurirurá.\nFa         Do       Sol    Do\nJesús al pesebre vamos a adorar.\nFa         Do       Sol    Do\nJesús al pesebre vamos a adorar.\n\n\nDo         Fa     Do\nDuérmete, niño chiquito,\nSol7               Do\nque la noche viene ya.\nDo         Fa     Do\nCierra pronto tus ojitos\nSol7               Do\nque el viento te arrullará.\n\n\nDo\nAntón tiruriruriru,\nSol7          Do\nAntón tirurirurá,\nDo\nAntón tiruriruriru,\nSol7          Do\nAntón tirurirurá.\nFa         Do       Sol    Do\nJesús al pesebre vamos a adorar.\nFa         Do       Sol    Do\nJesús al pesebre vamos a adorar.\n\n\nDo         Fa     Do\nDuérmete, niño chiquito,\nSol7               Do\nque tu madre velará.\nDo         Fa     Do\nCierra pronto tus ojitos\nSol7               Do\nporque la entristecerás.\n\n\nDo\nAntón tiruriruriru,\nSol7          Do\nAntón tirurirurá,\nDo\nAntón tiruriruriru,\nSol7          Do\nAntón tirurirurá.\nFa         Do       Sol    Do\nJesús al pesebre vamos a adorar.\nFa         Do       Sol    Do\nJesús al pesebre vamos a adorar.\n\n\nDo         Fa     Do\nYa dormido en el regazo\nSol7               Do\nde María el Salvador,\nDo         Fa     Do\nva soñando dulcemente\nSol7               Do\nmúsica y cantos de amor.\n\n\nDo\nAntón tiruriruriru,\nSol7          Do\nAntón tirurirurá,\nDo\nAntón tiruriruriru,\nSol7          Do\nAntón tirurirurá.\nFa         Do       Sol    Do\nJesús al pesebre vamos a adorar.\nFa         Do       Sol    Do\nJesús al pesebre vamos a adorar.",
+    "author": "",
+    "composer": "",
+    "tiempos": [
+     "navidad"
+    ],
+    "celebraciones": [],
+    "momentos": [
+     "salida"
+    ],
+    "key": "Do",
+    "chordsNote": "",
+    "rhythm": "",
+    "timeSignature": "4/4",
+    "bpm": 80,
+    "capo": 0,
+    "instruments": [],
+    "notes": "",
+    "tags": [],
+    "source": "usuario",
+    "sourceUrl": "",
+    "favorite": false,
+    "prefs": null,
+    "createdAt": 1797835363414,
+    "updatedAt": 1797835599566
+   },
+   "deleted": false,
+   "updated_at": "2026-12-21T06:46:40.571Z"
   },
   {
    "id": "3301c6fe-c97c-462e-9aca-db21e241696b",
