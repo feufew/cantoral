@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-21T06:21:21.011Z",
+ "updated_at": "2026-12-21T06:27:48.570Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -332,6 +332,37 @@
    },
    "deleted": false,
    "updated_at": "2026-12-16T00:42:34.362Z"
+  },
+  {
+   "id": "cf443d98-b3f0-41d4-bfd4-4d9879b73f66",
+   "kind": "song",
+   "data": {
+    "id": "cf443d98-b3f0-41d4-bfd4-4d9879b73f66",
+    "title": "Santo(Nro.2)",
+    "lyrics": "Re      La    Sim         Sol\nSanto, Santo, Santo es el Señor,\n            MimLa\nDios del univer-so.\nRe      La    Sim         Sol\nLlenos están el cielo y la tierra \nMim   ReLa\nde tu gloria.\n\nRe     Sim  Mim  La   Re    Sim   MimLa\nHosanna   Hosanna   Hosanna en el cielo.\nRe     Sim  Mim  La   Re    Sim   LaRe\nHosanna   Hosanna   Hosanna en el cielo.\n\n\nFa#            Sim      Sol    MimReLa\nBendito el que viene en nombre del Señor.\n\n\nRe     Sim  Mim  La   Re    Sim   Mim La\nHosanna   Hosanna   Hosanna en el cielo.\nRe     Sim  Mim  La   Re    Sim   La Re\nHosanna   Hosanna   Hosanna en el cielo.",
+    "author": "",
+    "composer": "",
+    "tiempos": [],
+    "celebraciones": [],
+    "momentos": [],
+    "key": "Re",
+    "chordsNote": "",
+    "rhythm": "",
+    "timeSignature": "4/4",
+    "bpm": 80,
+    "capo": 0,
+    "instruments": [],
+    "notes": "",
+    "tags": [],
+    "source": "usuario",
+    "sourceUrl": "",
+    "favorite": false,
+    "prefs": null,
+    "createdAt": 1797834099869,
+    "updatedAt": 1797834467562
+   },
+   "deleted": false,
+   "updated_at": "2026-12-21T06:27:48.570Z"
   },
   {
    "id": "d67780ea-420f-478a-8d3a-a2de8db99a17",
