@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-21T04:25:19.994Z",
+ "updated_at": "2026-12-21T04:25:24.532Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -59,21 +59,9 @@
   {
    "id": "3bd36004-f276-4dd0-8892-24a805f31f62",
    "kind": "doc",
-   "data": {
-    "id": "3bd36004-f276-4dd0-8892-24a805f31f62",
-    "title": "Repertorio_Misa_Accion_de_Gracias_Con_Acordes",
-    "tiempos": [
-     "fiestas"
-    ],
-    "notes": "",
-    "fileName": "Repertorio_Misa_Accion_de_Gracias_Con_Acordes.docx",
-    "updatedAt": 1797320163301,
-    "createdAt": 1797320163301,
-    "path": "data/docs/3bd36004-f276-4dd0-8892-24a805f31f62-1797320163301.docx",
-    "size": 39772
-   },
-   "deleted": false,
-   "updated_at": "2026-12-15T07:36:06.920Z"
+   "data": null,
+   "deleted": true,
+   "updated_at": "2026-12-21T04:25:24.532Z"
   },
   {
    "id": "4101a33d-9871-4379-9172-feed91dcea23",
