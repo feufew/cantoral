@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-21T06:47:22.092Z",
+ "updated_at": "2026-12-21T06:52:10.178Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -215,6 +215,37 @@
    },
    "deleted": false,
    "updated_at": "2026-12-21T05:21:53.335Z"
+  },
+  {
+   "id": "7ea49cc4-0f80-45dd-a5f2-b544aa71d3e5",
+   "kind": "song",
+   "data": {
+    "id": "7ea49cc4-0f80-45dd-a5f2-b544aa71d3e5",
+    "title": "Cordero de Dios",
+    "lyrics": "Sim Sol    Fa#   Sim Sol    Fa#\nCordero de Dios, Cordero de Dios,\n      Sim       La    Sol         Fa#\nque quitas el pecado, ten piedad señor.\n\nSim Sol    Fa#   Sim Sol    Fa#\nCordero de Dios, Cordero de Dios,\n      Sim       La    Sol         Fa#\nque quitas el pecado, ten piedad señor.\n\nSim Sol    Fa#   Sim Sol    Fa#\nCordero de Dios, Cordero de Dios,\n    Sim       La      Sol      Fa#\nque quitas el pecado, Danos la paz. (bis)",
+    "author": "",
+    "composer": "",
+    "tiempos": [],
+    "celebraciones": [],
+    "momentos": [],
+    "key": "Lam",
+    "chordsNote": "",
+    "rhythm": "",
+    "timeSignature": "4/4",
+    "bpm": 80,
+    "capo": 0,
+    "instruments": [],
+    "notes": "",
+    "tags": [],
+    "source": "usuario",
+    "sourceUrl": "",
+    "favorite": false,
+    "prefs": null,
+    "createdAt": 1797835679642,
+    "updatedAt": 1797835929167
+   },
+   "deleted": false,
+   "updated_at": "2026-12-21T06:52:10.178Z"
   },
   {
    "id": "802789ba-a00e-4c28-8395-57c298ae7006",
