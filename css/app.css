@@ -323,3 +323,10 @@ body.has-player main { padding-bottom: 300px; }
   .print-doc .pp-page + .pp-page { border-top: 0; margin-top: 0; padding-top: 0; }
 }
 .print-doc .pp-band .ps { display: flow-root; }
+/* Canto largo repartido en dos columnas dentro de la hoja */
+.print-doc .ps.pp-split .song-body { column-count: 2; column-gap: 22px; column-fill: balance; }
+.print-doc .ps.pp-split .song-body .ln { break-inside: avoid; }
+.print-doc .ps.pp-split .song-body .ln.ch-line { break-after: avoid; }
+.print-doc .ps.pp-split .song-body .ln.section { break-after: avoid; }
+.print-doc .song-body .ln.raw.ch-line { color: #8a3d00; }
+.print-doc .ps.pp-split .song-body .ln.empty { break-after: avoid; }

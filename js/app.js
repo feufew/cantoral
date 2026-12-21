@@ -1667,17 +1667,18 @@
       <div class="print-doc">${title ? `<h1>${esc(title)}</h1><div style="color:#555;margin-bottom:16px">${esc(subtitle)}</div>` : ''}
       ${mode === 'indice' ? `<table class="tbl">${items.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.m && MOMENTO[x.m] ? MOMENTO[x.m].name : '')}</td><td><b>${esc(x.s.title)}</b></td><td>${esc((() => { const k = M.parseKey(x.s.key); return k ? M.keyName(M.transposeKey(k, x.t), S.settings.notation) : ''; })())}</td></tr>`).join('')}</table>` : items.map((x, i) => songHTML(x, items.length > 1 ? i : -1)).join('')}
       <p style="color:#888;font-size:8pt;margin-top:24px">Cantoral Litúrgico · ${esc(new Date().toLocaleDateString('es-EC'))}</p></div>`;
-    if (mode !== 'indice' && items.length > 1) packPrint($('.print-doc', view()));
+    if (mode !== 'indice' && items.length) packPrint($('.print-doc', view()));
     $('#doPrint').onclick = () => window.print();
   };
   /**
    * Acomoda los cantos en hojas: si dos caben uno al lado del otro van en dos columnas
    * (primero la columna izquierda, luego la derecha), siempre en el orden de la misa.
-   * Un canto con renglones muy largos va a lo ancho de la hoja. No cambia ningún canto.
+   * Un canto con renglones muy largos va a lo ancho de la hoja. Un canto largo se reparte en dos columnas
+   * (y si hace falta con la letra un poco más pequeña) para que entre en una hoja. No cambia ningún canto.
    */
   function packPrint(doc) {
     const W = 700, H = 930, GAP = 22, COL = (W - GAP) / 2, MINPT = 10; // hoja carta o A4 con márgenes de 12 mm
-    const songs = $$(':scope > .ps', doc); if (songs.length < 2) return;
+    const songs = $$(':scope > .ps', doc); if (!songs.length) return;
     const head = [...doc.children].filter((e) => !e.classList.contains('ps') && e.tagName !== 'P');
     const foot = [...doc.children].filter((e) => e.tagName === 'P');
     // medir cada canto: ancho natural (sin cortar renglones) y alto a lo ancho de una columna
@@ -1685,19 +1686,34 @@
     box.style.cssText = `position:absolute;left:-30000px;top:0;width:${W}px;padding:0;visibility:hidden`;
     document.body.appendChild(box);
     const headH = (() => { head.forEach((e) => box.appendChild(e.cloneNode(true))); const h = box.getBoundingClientRect().height; box.innerHTML = ''; return h; })();
+    const solo = songs.length === 1;
+    const sizeOf = (c, pt) => { c.querySelector('.song-body').style.setProperty('--lyric-size', pt + 'pt'); return c.getBoundingClientRect().height + 18; };
+    // tamaño de letra (de mayor a 9 pt) con el que el canto entra en una hoja; null si no entra
+    const fitPt = (c, from) => { for (let pt = from; pt >= 9; pt = Math.round((pt - 0.5) * 10) / 10) if (sizeOf(c, pt) <= H) return pt; return null; };
     const info = songs.map((el) => {
       el.classList.remove('break');
       const c = el.cloneNode(true); c.style.width = 'max-content'; c.style.display = 'flow-root'; box.appendChild(c);
       // solo los renglones «tal cual» (acordes encima de la letra) no se pueden cortar; el resto se acomoda solo
       const natural = Math.max(0, ...[...c.querySelectorAll('.ln.raw')].map((x) => x.scrollWidth));
-      let pt = 12; if (natural > COL) pt = Math.floor(12 * COL / natural * 10) / 10;
-      const half = pt >= MINPT;
-      if (!half) pt = natural > W ? Math.max(7, Math.floor(12 * W / natural * 10) / 10) : 12; // a lo ancho: se achica solo si no cabe en la hoja
-      c.style.width = (half ? COL : W) + 'px'; c.style.maxWidth = 'none'; if (pt < 12) c.querySelector('.song-body').style.setProperty('--lyric-size', pt + 'pt');
-      const h = c.getBoundingClientRect().height + 18; c.remove();
-      return { el, half, pt, h };
-    });
-    box.remove();
+      c.style.maxWidth = 'none';
+      const colPt = natural > COL ? Math.floor(12 * COL / natural * 10) / 10 : 12; // tamaño para media hoja
+      const widePt = natural > W ? Math.max(7, Math.floor(12 * W / natural * 10) / 10) : 12; // tamaño a lo ancho
+      const r = (kind, pt, h) => { c.remove(); return { el, kind, half: kind === 'half', pt, h }; };
+      if (colPt >= MINPT && !solo) { c.style.width = COL + 'px'; const h = sizeOf(c, colPt); if (h <= H) return r('half', colPt, h); }
+      c.style.width = W + 'px';
+      // canto largo: se reparte en dos columnas dentro de la hoja (ocupa la mitad de alto)
+      if (solo) { const h = sizeOf(c, widePt); if (h <= H) return r('full', widePt, h); } // un solo canto que entra: a lo ancho, como siempre
+      if (colPt >= MINPT) { c.classList.add('pp-split'); const h = sizeOf(c, colPt); if (h <= H) return r('split', colPt, h); c.classList.remove('pp-split'); }
+      const hw = sizeOf(c, widePt); if (hw <= H) return r('full', widePt, hw);
+      // si aún no entra en una hoja, la letra se achica un poco
+      if (colPt >= 9) {
+        c.classList.add('pp-split');
+        const pt = fitPt(c, colPt); if (pt) return r('split', pt, sizeOf(c, pt));
+        c.classList.remove('pp-split');
+      }
+      const pt = fitPt(c, widePt); if (pt) return r('full', pt, sizeOf(c, pt));
+      return r('full', widePt, hw); // no entra en una hoja ni achicado: sigue en la siguiente, a su tamaño
+    });    box.remove();
     // repartir en hojas: franjas de dos columnas o cantos a lo ancho
     const pages = []; let page = null, band = null, used = 0;
     const newPage = () => { page = { bands: [], first: !pages.length }; pages.push(page); band = null; used = page.first ? headH : 0; };
@@ -1736,7 +1752,7 @@
       if (i === 0) head.forEach((e) => pg.appendChild(e));
       for (const b of p.bands) {
         const d = document.createElement('div');
-        if (b.full) { d.className = 'pp-band one'; if (b.full.pt < 12) b.full.el.querySelector('.song-body').style.setProperty('--lyric-size', b.full.pt + 'pt'); d.appendChild(b.full.el); }
+        if (b.full) { d.className = 'pp-band one'; if (b.full.kind === 'split') b.full.el.classList.add('pp-split'); if (b.full.pt < 12) b.full.el.querySelector('.song-body').style.setProperty('--lyric-size', b.full.pt + 'pt'); d.appendChild(b.full.el); }
         else {
           d.className = 'pp-band two';
           b.cols.forEach((col) => { const c = document.createElement('div'); c.className = 'pp-col'; col.forEach((s) => { if (s.pt < 12) s.el.querySelector('.song-body').style.setProperty('--lyric-size', s.pt + 'pt'); c.appendChild(s.el); }); d.appendChild(c); });
