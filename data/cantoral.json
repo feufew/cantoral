@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-22T01:39:41.640Z",
+ "updated_at": "2026-12-24T23:24:42.331Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -56,6 +56,50 @@
    },
    "deleted": false,
    "updated_at": "2026-12-21T04:52:41.233Z"
+  },
+  {
+   "id": "1decfe2b-0ab0-42df-b88c-db2eb59066ea",
+   "kind": "setlist",
+   "data": {
+    "id": "1decfe2b-0ab0-42df-b88c-db2eb59066ea",
+    "name": "Sagrada Familia de Jesús, María y José",
+    "date": "2026-12-27",
+    "celebration": "Sagrada Familia de Jesús, María y José",
+    "season": "navidad",
+    "type": "misa",
+    "notes": "",
+    "items": [
+     {
+      "songId": "9ec77796-cf6f-4623-bbe1-ce27e11e2b38",
+      "momento": "acto-penitencial",
+      "transpose": 0
+     },
+     {
+      "songId": "seed-gloria-a-dios-en-el-cielo",
+      "momento": "gloria",
+      "transpose": 0
+     },
+     {
+      "songId": "6cb29742-0273-4c26-99b1-e99cca89af67",
+      "momento": "ofertorio",
+      "transpose": 0
+     },
+     {
+      "songId": "50123a50-1530-4b1b-8f49-2ebb8ab290f0",
+      "momento": "comunion",
+      "transpose": 0
+     },
+     {
+      "songId": "323b5e0a-f09d-46cd-aeab-14e92e4af403",
+      "momento": "salida",
+      "transpose": 0
+     }
+    ],
+    "createdAt": 1798154680980,
+    "updatedAt": 1798154680986
+   },
+   "deleted": false,
+   "updated_at": "2026-12-24T23:24:42.331Z"
   },
   {
    "id": "244fde1b-56e7-47f6-a2d9-e4535c1d45fd",
