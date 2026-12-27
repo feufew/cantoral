@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-27T10:11:18.036Z",
+ "updated_at": "2026-12-27T10:12:31.507Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -466,10 +466,17 @@
     "favorite": false,
     "prefs": null,
     "createdAt": 1798366142564,
-    "updatedAt": 1798366209467
+    "updatedAt": 1798366346876,
+    "audio": {
+     "path": "data/audio/858696d2-4aaf-4060-937b-afbbe1b516e3-1798366346855.mp3",
+     "name": "En el Taller de Nazaret.mp3",
+     "size": 3323447,
+     "type": "audio/mpeg",
+     "updatedAt": 1798366346855
+    }
    },
    "deleted": false,
-   "updated_at": "2026-12-27T10:10:10.477Z"
+   "updated_at": "2026-12-27T10:12:31.507Z"
   },
   {
    "id": "8a5a9533-17d5-4024-b6e2-f2931f872dbc",
