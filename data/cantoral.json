@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-27T10:10:48.263Z",
+ "updated_at": "2026-12-27T10:11:10.499Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -36,10 +36,17 @@
     "favorite": false,
     "prefs": null,
     "createdAt": 1798364590062,
-    "updatedAt": 1798366247259
+    "updatedAt": 1798366266059,
+    "audio": {
+     "path": "data/audio/04fd0e76-0951-4113-81f6-121e374d7e34-1798366266024.mp3",
+     "name": "Sagrario del Amor divino Canto de comunión para la Sagrada Familia (fiesta). Ciclo C.mp3",
+     "size": 6319587,
+     "type": "audio/mpeg",
+     "updatedAt": 1798366266024
+    }
    },
    "deleted": false,
-   "updated_at": "2026-12-27T10:10:48.263Z"
+   "updated_at": "2026-12-27T10:11:10.499Z"
   },
   {
    "id": "059178eb-9c3d-47a5-9059-55a48ae9a12e",
