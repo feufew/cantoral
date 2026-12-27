@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-27T09:42:48.320Z",
+ "updated_at": "2026-12-27T09:44:06.130Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -9,6 +9,37 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-15T07:26:17.745Z"
+  },
+  {
+   "id": "04fd0e76-0951-4113-81f6-121e374d7e34",
+   "kind": "song",
+   "data": {
+    "id": "04fd0e76-0951-4113-81f6-121e374d7e34",
+    "title": "Sagrario del Amor divino",
+    "lyrics": "Do     Solm      Do        Solm          Do  Solm\nNuestro Dios apareció en el mundo y convivió\n        Lam              Sol\ncon los hombres, con los hombres.\nDo     Solm      Do        Solm          Do  Solm\nNuestro Dios apareció en el mundo y convivió\n        Lam      Fa      Do\ncon los hombres, con los hombres.\nDo   Fa        Do  Fa                     Do\nDe la Virgen María ha venido al mundo el Mesías\nFam                     Do     Lam  Re7                  Sol\ny bajo la protección del justo José en una familia ha de nacer.\nDo      Fa       Do   Fa                       Do\nEn sabiduría crecería, en edad y Gracia ante el Padre\nFam                         Do     Lam  Re7     Sol        Do\ny en el templo, siendo niño, Él predicó a conocedores de la ley.\n\nDo     Solm      Do        Solm          Do  Solm\nNuestro Dios apareció en el mundo y convivió\n        Lam              Sol\ncon los hombres, con los hombres.\nDo     Solm      Do        Solm          Do  Solm\nNuestro Dios apareció en el mundo y convivió\n        Lam      Fa      Do\ncon los hombres, con los hombres.\nDo        Fa         Do   Fa                     Do\nEl ejemplo de mamá, María, el trabajo de papá, José,\nFam                  Do       Lam   Re7                       Sol\nel sagrario del Amor divino de Dios, gran misterio pleno de la fe.\nDo        Fa          Do    Fa                      Do\nComo\nlo buscaron aquel día, con intensidad José y María,\nFam                        Do          Lam  Re7        Sol          Do\nque nuestra familia busque siempre al Señor y que se consagre a su amor.",
+    "author": "Dumas & Mary",
+    "composer": "Dumas & Mary",
+    "tiempos": [],
+    "celebraciones": [],
+    "momentos": [],
+    "key": "",
+    "chordsNote": "",
+    "rhythm": "",
+    "timeSignature": "4/4",
+    "bpm": 80,
+    "capo": 0,
+    "instruments": [],
+    "notes": "",
+    "tags": [],
+    "source": "usuario",
+    "sourceUrl": "",
+    "favorite": false,
+    "prefs": null,
+    "createdAt": 1798364590062,
+    "updatedAt": 1798364645118
+   },
+   "deleted": false,
+   "updated_at": "2026-12-27T09:44:06.130Z"
   },
   {
    "id": "059178eb-9c3d-47a5-9059-55a48ae9a12e",
