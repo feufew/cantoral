@@ -870,6 +870,16 @@
     });
   }
 
+  /** Aviso al pegar un canto copiado de un PDF: la copia no trae el lugar de los acordes; el archivo sí. */
+  function lostPlaceModal(pick) {
+    modal(`<h2>Los acordes llegaron sin su lugar</h2>
+      <p>Esto pasa al copiar de un <b>PDF</b> (Google Drive, Chrome…): la copia trae todos los acordes juntos a la izquierda y ya no dice sobre qué sílaba va cada uno.</p>
+      <p><b>Para que salga ordenado:</b> descargue el PDF y cárguelo aquí. Del archivo sí se puede leer el lugar de cada acorde.</p>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Dejarlo así</button><button class="btn primary" id="lpPick">📄 Elegir el PDF</button></div>`, (box, close) => {
+      $('#lpPick', box).onclick = () => { close(); pick(); };
+    });
+  }
+
   /* ---------- Editor ---------- */
   routes.editar = (parts) => {
     const isNew = parts[0] === 'nuevo';
@@ -941,7 +951,7 @@
         pv(); toast(M.chordsInSong(song.lyrics).length ? 'Listo: revise la letra y los acordes, luego pulse Guardar' : 'Se cargó la letra, pero no se encontraron acordes');
       } catch (err) { toast(err.message); }
     };
-    TalCual.attach(ta, pv);
+    TalCual.attach(ta, pv, () => lostPlaceModal(() => $('#eFile').click()));
     // Audio del canto
     const aud = { pending: null, url: null };
     const showAud = () => {
@@ -1259,7 +1269,7 @@
       }
       showRes(imported); e.target.value = '';
     };
-    TalCual.attach($('#paste'));
+    TalCual.attach($('#paste'), null, () => lostPlaceModal(() => $('#files').click()));
     $('#pasteBtn').onclick = async () => {
       const t = $('#paste').value; if (!t.trim()) return toast('Pegue el texto de una canción');
       const imported = []; for (const song of parseImportedText(t, 'Canción importada')) imported.push(await saveSong(song));

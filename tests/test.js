@@ -130,5 +130,17 @@ t('todos los días 1990-2100 calculan sin error', () => {
   for (let y = 1990; y <= 2100; y++) { const ys = C.computeYear(y); if (ys.size < 365) throw new Error('año ' + y); ys.forEach((v) => { if (!v.winner.name || !v.winner.color) throw new Error(y + ' sin nombre'); }); }
 });
 
+t('punto suelto tras un acorde', () => {
+  assert.strictEqual(M.dropChordDots('G. C Em C D G'), 'G  C Em C D G');
+  assert.strictEqual(M.dropChordDots('La. Sol.'), 'La. Sol.');
+  assert.strictEqual(M.dropChordDots('La, la, la.'), 'La, la, la.');
+  assert.strictEqual(M.fixMixedLines('G.   C\nletra de prueba'), 'G    C\nletra de prueba');
+});
+t('acordes que perdieron su lugar al copiar de un PDF', () => {
+  assert.strictEqual(M.chordsLostPlace('G C G D7 G\nletra de prueba uno\nG. C Em\nletra de prueba dos'), true);
+  assert.strictEqual(M.chordsLostPlace('G    C    G\nletra de prueba uno\n  C  Em\nletra de prueba dos'), false);
+  assert.strictEqual(M.chordsLostPlace('G\nletra de prueba uno\nC\nletra de prueba dos'), false);
+  assert.strictEqual(M.chordsLostPlace('G C D\n\nletra sola\notra letra'), false);
+});
 console.log(`\n${ok} pruebas correctas, ${fail} fallidas`);
 process.exit(fail ? 1 : 0);

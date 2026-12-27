@@ -229,10 +229,25 @@
    * También acerca a la letra las líneas de acordes que quedaron muy a la derecha (estaban alineadas a la derecha).
    */
   const WORDISH = /^(La|Si|Sol|Mi|Re|Do|Fa|A|E)$/; // palabras que también son acordes: solas no cuentan
+  /** «G. C Em» → «G  C Em»: un punto suelto tras un acorde no convierte la línea en letra (los demás acordes no se mueven). */
+  function dropChordDots(line) {
+    if (!/\S\.(\s|$)/.test(line) || isChordLine(line)) return line;
+    const s = line.replace(/\.(?=\s|$)/g, ' ').replace(/\s+$/, ''); const toks = s.trim().split(/\s+/);
+    return toks.length > 1 && isChordLine(s) && toks.some((t) => !WORDISH.test(t)) ? s : line;
+  }
+  /**
+   * ¿Los acordes llegaron sin su lugar? Pasa al copiar de un PDF (Google Drive, Chrome, Adobe): todos quedan a la
+   * izquierda, con un solo espacio entre ellos, y ya no se puede saber sobre qué sílaba iban.
+   */
+  function chordsLostPlace(text) {
+    const src = String(text || '').split('\n'), ls = src.map(dropChordDots);
+    const ch = src.filter((_, i) => { const l = ls[i]; return l.trim() && !l.includes('[') && isChordLine(l) && ls[i + 1] && ls[i + 1].trim() && !isChordLine(ls[i + 1]); });
+    return ch.filter((l) => l.trim().split(/\s+/).length > 1).length >= 2 && ch.every((l) => !/^\s|\S\s{2,}\S/.test(l));
+  }
   function fixMixedLines(text) {
     const isTok = (t) => { const c = t.replace(/^\(|\)$/g, ''); return isChord(c) || !!splitGlued(c); };
     const out = [];
-    const all = String(text || '').split('\n');
+    const all = String(text || '').split('\n').map(dropChordDots);
     const ind = (l) => (l && l.trim() ? l.match(/^ */)[0].length : null);
     all.forEach((line, li) => {
       if (!line.trim() || line.includes('[') || /^\s*\{/.test(line) || isChordLine(line)) { out.push(line); return; }
@@ -483,7 +498,7 @@
     SHARP, FLAT, LATIN_SHARP, LATIN_FLAT, TUNINGS,
     mod12, parseNote, parseChord, isChord, keyPrefersFlats, noteName, chordToString,
     transposeChord, parseKey, keyName, keyLongName, transposeKey,
-    parseChordPro, lyricsOnly, chordsInSong, transposeChordPro, transposeChordLine, isChordLine, splitGlued, unglue, fixMixedLines,
+    parseChordPro, lyricsOnly, chordsInSong, transposeChordPro, transposeChordLine, isChordLine, splitGlued, unglue, fixMixedLines, dropChordDots, chordsLostPlace,
     chordsOverLyricsToChordPro, looksLikeChordsOverLyrics,
     chordIntervals, chordPitchClasses, findVoicing, normalize,
   };

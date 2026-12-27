@@ -50,7 +50,7 @@
     let s = '', end = null; const idx = [];
     for (const c of L.chars) {
       if (end === null) s = ' '.repeat(Math.max(0, Math.round((c.x - left0) / unit)));
-      else { const gap = c.x - end; if (gap > unit * 0.3) s += ' '.repeat(Math.max(1, Math.round(gap / unit))); }
+      else { const gap = c.x - end; if (c.sp || gap > unit * 0.3) s += ' '.repeat(Math.max(1, Math.round(gap / unit))); }
       idx.push(s.length); s += c.ch; end = c.r;
     }
     return { s, idx };
@@ -61,7 +61,7 @@
     const toks = [];
     C.chars.forEach((c, i) => {
       const prev = C.chars[i - 1];
-      if (!prev || c.x - prev.r > unit * 0.3) toks.push({ x: c.x, text: c.ch }); else toks[toks.length - 1].text += c.ch;
+      if (!prev || c.sp || c.x - prev.r > unit * 0.3) toks.push({ x: c.x, text: c.ch }); else toks[toks.length - 1].text += c.ch;
     });
     let s = '';
     for (const t of toks) {
@@ -87,6 +87,9 @@
     const left0 = Math.min(...all.map((c) => c.x));
     let unit = median(all.map((c) => c.r - c.x)) || 8;
     let plain = rows.map((L) => build(L, left0, unit).s);
+    // «G. C Em»: el punto suelto tras un acorde se quita para que la línea se reconozca como acordes
+    rows = rows.map((L, i) => (M.dropChordDots(plain[i]) === plain[i] ? L : { ...L, chars: L.chars.filter((c) => c.ch !== '.') }));
+    plain = rows.map((L) => build(L, left0, unit).s);
     const lyricChars = rows.filter((L, i) => !isChordText(plain[i])).flatMap((L) => L.chars);
     if (lyricChars.length) { unit = median(lyricChars.map((c) => c.r - c.x)) || unit; plain = rows.map((L) => build(L, left0, unit).s); }
     const lh = opt.lh || median(all.map((c) => c.h)) || 16;
@@ -296,7 +299,7 @@
   }
 
   /** Pegar «tal cual» en un cuadro de texto: si lo copiado tiene formato (Word, web), se alinea por lo que se veía. */
-  function attach(ta, after) {
+  function attach(ta, after, onLost) {
     if (!ta || ta._talCual) return; ta._talCual = true;
     ta.setAttribute('wrap', 'off');
     ta.addEventListener('paste', (e) => {
@@ -305,7 +308,7 @@
       if (!plain && !html) return;
       e.preventDefault();
       const start = ta.selectionStart, end = ta.selectionEnd;
-      const put = (txt) => { txt = M.fixMixedLines(txt); ta.focus(); ta.setRangeText(txt, start, end, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); if (after) after(); };
+      const put = (txt) => { const lost = onLost && M.chordsLostPlace(txt); txt = M.fixMixedLines(txt); ta.focus(); ta.setRangeText(txt, start, end, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); if (after) after(); if (lost) onLost(); };
       const p = cleanPlain(plain);
       if (html && html.length < 3e6) {
         htmlText(html).then((t) => put(t && t.split('\n').some(isChordText) ? t : p)).catch(() => put(p));
@@ -372,5 +375,5 @@
     try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { return new TextDecoder('windows-1252').decode(buf); }
   }
 
-  root.TalCual = { attach, htmlText, elementsText, linesAsSeen, splitRows, layoutTabs, cleanPlain, odtBlocks, rtfText, decodeText };
+  root.TalCual = { attach, alignRows, htmlText, elementsText, linesAsSeen, splitRows, layoutTabs, cleanPlain, odtBlocks, rtfText, decodeText };
 })(self);
