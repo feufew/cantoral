@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-27T10:06:01.741Z",
+ "updated_at": "2026-12-27T10:06:35.163Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -510,7 +510,7 @@
    "data": {
     "id": "918cd05c-3095-4695-9588-e6fc960040be",
     "title": "Dios y hombre",
-    "lyrics": "\nG         C        D      Em\nCielos y tierra, alaben a Dios,\n            C   D         G\nque al Salvador hoy nos envió.\n            C            D      Em\nTráiganle ofrendas, su vida también\n    Am                   D7         G\nque es Dios y hombre, Él es nuestro Rey.\n\nG            D        G\nPan y vino traigo, Señor,\n        C     D      G\nfrutos son de gran labor.\n  Bm    C    C#m           G\nBendito seas, Dios del universo.\n\nG                    D          G\nDones abundantes nos brindas, Señor,\n     C         D     G\nsólo por tu inmenso amor\n   Bm    C    C#m          G\nBendito seas, Dios del universo.\n\nG               D        G\nCosa humilde presento, Señor,\n      C     D    G\nes mi pobre corazón.\n  Bm    C     C#m          G\nBendito seas, Dios del universo.\n\nG                   D        G\nSanto sacrificio es este, Señor,\n      C      D      G\npara nuestra salvación.\n  Bm    C    C#m           G\nBendito seas, Dios del universo.",
+    "lyrics": "[G]Cielos y t[C]ierra, al[D]aben a [Em]Dios,\nque al Salva[C]dor [D]hoy nos en[G]vió.\nTráiganle of[C]rendas, su vi[D]da tamb[Em]ién\nque [Am]es Dios y hombre, Él [D7]es nuestro [G]Rey.\n\n\n[G]Pan y vino tr[D]aigo, Señ[G]or,\nfrutos s[C]on de [D]gran la[G]bor.\nBe[Bm]ndito [C]seas,[C#m] Dios del univ[G]erso.\n\n\n[G]Dones abundantes nos [D]brindas, Se[G]ñor,\nsólo [C]por tu inm[D]enso a[G]mor\nBen[Bm]dito s[C]eas, [C#m]Dios del univ[G]erso.\n\n[G]Cosa humilde pre[D]sento, Se[G]ñor,\nes mi [C]pobre [D]coraz[G]ón.\nBe[Bm]ndito [C]seas, [C#m]Dios del univ[G]erso.\n\n[G]Santo sacrificio es [D]este, Señ[G]or,\npara n[C]uestra [D]salvaci[G]ón.\nBe[Bm]ndito [C]seas,[C#m] Dios del univ[G]erso.",
     "author": "",
     "composer": "",
     "tiempos": [
@@ -534,10 +534,17 @@
     "favorite": false,
     "prefs": null,
     "createdAt": 1798364507280,
-    "updatedAt": 1798364528422
+    "updatedAt": 1798365990641,
+    "audio": {
+     "path": "data/audio/918cd05c-3095-4695-9588-e6fc960040be-1798365990613.mp3",
+     "name": "Dios Y Hombre - Canto de Ofrendas NAVIDAD (Letra y Acordes PDF).mp3",
+     "size": 5211787,
+     "type": "audio/mpeg",
+     "updatedAt": 1798365990613
+    }
    },
    "deleted": false,
-   "updated_at": "2026-12-27T09:42:09.438Z"
+   "updated_at": "2026-12-27T10:06:35.163Z"
   },
   {
    "id": "942196f0-5eaa-483a-b601-4f8d07fd038b",
