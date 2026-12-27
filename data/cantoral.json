@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-27T09:41:14.263Z",
+ "updated_at": "2026-12-27T09:41:17.660Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -70,6 +70,11 @@
     "notes": "",
     "items": [
      {
+      "songId": "5cc329c5-e687-4f96-9703-b571ab0d6753",
+      "momento": "entrada",
+      "transpose": 0
+     },
+     {
       "songId": "9ec77796-cf6f-4623-bbe1-ce27e11e2b38",
       "momento": "acto-penitencial",
       "transpose": 0
@@ -93,18 +98,13 @@
       "songId": "323b5e0a-f09d-46cd-aeab-14e92e4af403",
       "momento": "salida",
       "transpose": 0
-     },
-     {
-      "songId": "5cc329c5-e687-4f96-9703-b571ab0d6753",
-      "momento": "entrada",
-      "transpose": 0
      }
     ],
     "createdAt": 1798154680980,
-    "updatedAt": 1798364473230
+    "updatedAt": 1798364476643
    },
    "deleted": false,
-   "updated_at": "2026-12-27T09:41:14.263Z"
+   "updated_at": "2026-12-27T09:41:17.660Z"
   },
   {
    "id": "244fde1b-56e7-47f6-a2d9-e4535c1d45fd",
