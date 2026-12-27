@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-27T10:06:35.163Z",
+ "updated_at": "2026-12-27T10:10:10.477Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -427,6 +427,37 @@
    },
    "deleted": false,
    "updated_at": "2026-12-27T10:02:20.067Z"
+  },
+  {
+   "id": "858696d2-4aaf-4060-937b-afbbe1b516e3",
+   "kind": "song",
+   "data": {
+    "id": "858696d2-4aaf-4060-937b-afbbe1b516e3",
+    "title": "En el taller de Nazareth",
+    "lyrics": "E[E]n el taller de Naz[B7]aret, peque[E]ño y pobre taller.\nEn su labor está J[B7]osé y el Niñ[E]o quiere aprender.\n\n\nCoro:\n\n//L[A]abora[E] y canta[B7] la esposa [E]del carpintero,\ny el[A] mund[E]o ent[B7]ero sonríe y [E]canta también.// (2)\n\n\nE[E]n el taller de Naz[B7]aret, peque[E]ño y pobre taller.\nSilencio y paz, am[B7]or y fe, Jes[E]ús, María y José.\n\n\nE[E]n el taller de Naz[B7]aret, peque[E]ño y pobre taller.\nVerás a Dios jugar,[B7] crecer, r[E]ezar y obedecer.",
+    "author": "Cesáreo Gabaráin",
+    "composer": "Cesáreo Gabaráin",
+    "tiempos": [],
+    "celebraciones": [],
+    "momentos": [],
+    "key": "",
+    "chordsNote": "",
+    "rhythm": "",
+    "timeSignature": "4/4",
+    "bpm": 80,
+    "capo": 0,
+    "instruments": [],
+    "notes": "",
+    "tags": [],
+    "source": "usuario",
+    "sourceUrl": "",
+    "favorite": false,
+    "prefs": null,
+    "createdAt": 1798366142564,
+    "updatedAt": 1798366209467
+   },
+   "deleted": false,
+   "updated_at": "2026-12-27T10:10:10.477Z"
   },
   {
    "id": "8a5a9533-17d5-4024-b6e2-f2931f872dbc",
