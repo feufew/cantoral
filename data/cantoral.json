@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-27T10:01:58.737Z",
+ "updated_at": "2026-12-27T10:02:20.067Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -372,7 +372,7 @@
    "data": {
     "id": "851dd551-ca61-40d2-9c03-f9bd09db6472",
     "title": "Sagrario del Amor divino",
-    "lyrics": "Do     Solm      Do        Solm          Do  Solm\nNuestro Dios apareció en el mundo y convivió\n        Lam              Sol\ncon los hombres, con los hombres.\nDo     Solm      Do        Solm          Do  Solm\nNuestro Dios apareció en el mundo y convivió\n        Lam      Fa      Do\ncon los hombres, con los hombres.\nDo   Fa        Do  Fa                     Do\nDe la Virgen María ha venido al mundo el Mesías\nFam                     Do     Lam  Re7                  Sol\ny bajo la protección del justo José en una familia ha de nacer.\nDo      Fa       Do   Fa                       Do\nEn sabiduría crecería, en edad y Gracia ante el Padre\nFam                         Do     Lam  Re7     Sol        Do\ny en el templo, siendo niño, Él predicó a conocedores de la ley.\n\nDo     Solm      Do        Solm          Do  Solm\nNuestro Dios apareció en el mundo y convivió\n        Lam              Sol\ncon los hombres, con los hombres.\nDo     Solm      Do        Solm          Do  Solm\nNuestro Dios apareció en el mundo y convivió\n        Lam      Fa      Do\ncon los hombres, con los hombres.\nDo        Fa         Do   Fa                     Do\nEl ejemplo de mamá, María, el trabajo de papá, José,\nFam                  Do       Lam   Re7                       Sol\nel sagrario del Amor divino de Dios, gran misterio pleno de la fe.\nDo        Fa          Do    Fa                      Do\ncomo lo buscaron aquel día, con intensidad José y María,\nFam                        Do          Lam  Re7        Sol          Do\nque nuestra familia busque siempre al Señor y que se consagre a su amor.",
+    "lyrics": "Do     Solm      Do        Solm          Do  Solm\nNuestro Dios apareció en el mundo y convivió\n        Lam              Sol\ncon los hombres, con los hombres.\nDo     Solm      Do        Solm          Do  Solm\nNuestro Dios apareció en el mundo y convivió\n        Lam      Fa      Do\ncon los hombres, con los hombres.\n\n\nDo   Fa        Do  Fa                     Do\nDe la Virgen María ha venido al mundo el Mesías\nFam                     Do     Lam  Re7                  Sol\ny bajo la protección del justo José en una familia ha de nacer.\nDo      Fa       Do   Fa                       Do\nEn sabiduría crecería, en edad y Gracia ante el Padre\nFam                         Do     Lam  Re7     Sol        Do\ny en el templo, siendo niño, Él predicó a conocedores de la ley.\n\n\nDo     Solm      Do        Solm          Do  Solm\nNuestro Dios apareció en el mundo y convivió\n        Lam              Sol\ncon los hombres, con los hombres.\nDo     Solm      Do        Solm          Do  Solm\nNuestro Dios apareció en el mundo y convivió\n        Lam      Fa      Do\ncon los hombres, con los hombres.\n\n\nDo        Fa         Do   Fa                     Do\nEl ejemplo de mamá, María, el trabajo de papá, José,\nFam                  Do       Lam   Re7                       Sol\nel sagrario del Amor divino de Dios, gran misterio pleno de la fe.\nDo        Fa          Do    Fa                      Do\ncomo lo buscaron aquel día, con intensidad José y María,\nFam                        Do          Lam  Re7        Sol          Do\nque nuestra familia busque siempre al Señor y que se consagre a su amor.",
     "author": "Dumas & Mary",
     "composer": "Dumas & Mary",
     "tiempos": [
@@ -396,10 +396,10 @@
     "favorite": false,
     "prefs": null,
     "createdAt": 1798365580616,
-    "updatedAt": 1798365717723
+    "updatedAt": 1798365739054
    },
    "deleted": false,
-   "updated_at": "2026-12-27T10:01:58.737Z"
+   "updated_at": "2026-12-27T10:02:20.067Z"
   },
   {
    "id": "8a5a9533-17d5-4024-b6e2-f2931f872dbc",
