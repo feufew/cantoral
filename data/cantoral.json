@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-27T10:12:31.507Z",
+ "updated_at": "2026-12-27T10:15:50.325Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -277,7 +277,7 @@
    "data": {
     "id": "5cc329c5-e687-4f96-9703-b571ab0d6753",
     "title": "Familia de nazaret",
-    "lyrics": "Je[G]sús, Ma[C]ría y Jo[G]sé fa[D7]milia de Naza[G]ret\n[G]Jesús, Mar[C]ía y J[Em]osé mo[C]delo de a[D]mor y de[G] fe\n\n\nEra [G]pobre y silen[Bm]ciosa, [C]pero con r[D]ayos de [G]luz\no[Am]lor a jazmín y a [Em]rosa y el ni[D]ño que la albo[G]roza\nes la [A7]casa de Jes[D]ús  [D7]\n\n\nUn ta[G]ller de carpi[Bm]ntero y [C]un gran mis[D]terio de f[G]e\n[Am]manos callosas de o[Em]brero, justas [D]manos de\nhombre en[G]tero, es la [A7]casa de Jos[D]é  [D7]\n\n\nHabí[G]a júbilo y [Bm]canto, [C]ella lav[D]aba y bar[G]ría\ny[Am] el arcángel salu[Em]dando, rep[D]etía noche y [G]día\ncasa[A7] del Ave Ma[D]ría  [D7]\n\n\nFami[G]lia pobre y di[Bm]vina, [C]pobre [D]mesa pobre [G]casa\nmu[Am]cha unión ninguna e[Em]spina y el [D]ejemplo que\ncul[G]mina en un [A7]gran amor que no p[D]asa [D7]",
+    "lyrics": "Je[G]sús, Ma[C]ría y Jo[G]sé fa[D7]milia de Naza[G]ret\n[G]Jesús, Mar[C]ía y [Em]José mo[C]delo de a[D]mor y de [G]fe\n\n\nEra [G]pobre y silen[Bm]ciosa, [C]pero con [D]rayos de [G]luz\n[Am]olor a jazmín y a [Em]rosa y el ni[D]ño que la albo[G]roza\nes la [A7]casa de Jes[D]ús  [D7]\n\n\nUn ta[G]ller de carpi[Bm]ntero y [C]un gran mis[D]terio de f[G]e\n[Am]manos callosas de o[Em]brero, justas [D]manos de\nhombre en[G]tero, es la [A7]casa de Jos[D]é  [D7]\n\n\n[G]Había júbilo y [Bm]canto, [C]ella lav[D]aba y bar[G]ría\n[Am]y el arcángel salu[Em]dando, rep[D]etía noche y [G]día\n[A7]casa del Ave Ma[D]ría  [D7]\n\n\nFami[G]lia pobre y di[Bm]vina, [C]pobre [D]mesa pobre [G]casa\nmu[Am]cha unión ninguna e[Em]spina y el [D]ejemplo que\ncul[G]mina en un [A7]gran amor que no p[D]asa [D7]",
     "author": "",
     "composer": "",
     "tiempos": [
@@ -301,7 +301,7 @@
     "favorite": false,
     "prefs": null,
     "createdAt": 1798364255352,
-    "updatedAt": 1798365957204,
+    "updatedAt": 1798366549301,
     "audio": {
      "path": "data/audio/5cc329c5-e687-4f96-9703-b571ab0d6753-1798365957179.mp3",
      "name": "Familia de Nazaret (Letra y Acordes PDF).mp3",
@@ -311,7 +311,7 @@
     }
    },
    "deleted": false,
-   "updated_at": "2026-12-27T10:06:01.741Z"
+   "updated_at": "2026-12-27T10:15:50.325Z"
   },
   {
    "id": "6129df5b-6b2f-44e2-8d05-34dfb1312c05",
