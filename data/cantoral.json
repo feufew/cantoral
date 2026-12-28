@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-28T18:44:19.461Z",
+ "updated_at": "2026-12-28T18:44:31.774Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -46,7 +46,7 @@
     }
    },
    "deleted": false,
-   "updated_at": "2026-12-27T10:11:10.499Z"
+   "updated_at": "2026-12-28T18:44:31.756Z"
   },
   {
    "id": "059178eb-9c3d-47a5-9059-55a48ae9a12e",
@@ -93,7 +93,7 @@
     "updatedAt": 1797828760202
    },
    "deleted": false,
-   "updated_at": "2026-12-21T04:52:41.233Z"
+   "updated_at": "2026-12-28T18:44:31.757Z"
   },
   {
    "id": "1decfe2b-0ab0-42df-b88c-db2eb59066ea",
@@ -157,7 +157,7 @@
     "updatedAt": 1798374223159
    },
    "deleted": false,
-   "updated_at": "2026-12-28T18:44:19.461Z"
+   "updated_at": "2026-12-28T18:44:31.755Z"
   },
   {
    "id": "244fde1b-56e7-47f6-a2d9-e4535c1d45fd",
@@ -199,7 +199,7 @@
     "updatedAt": 1797835599566
    },
    "deleted": false,
-   "updated_at": "2026-12-21T06:46:40.571Z"
+   "updated_at": "2026-12-28T18:44:31.758Z"
   },
   {
    "id": "3301c6fe-c97c-462e-9aca-db21e241696b",
@@ -269,7 +269,7 @@
     "updatedAt": 1797835173811
    },
    "deleted": false,
-   "updated_at": "2026-12-21T06:39:34.813Z"
+   "updated_at": "2026-12-28T18:44:31.759Z"
   },
   {
    "id": "5cc329c5-e687-4f96-9703-b571ab0d6753",
@@ -311,7 +311,7 @@
     }
    },
    "deleted": false,
-   "updated_at": "2026-12-27T10:15:50.325Z"
+   "updated_at": "2026-12-28T18:44:31.760Z"
   },
   {
    "id": "6129df5b-6b2f-44e2-8d05-34dfb1312c05",
@@ -330,7 +330,7 @@
     "size": 30513
    },
    "deleted": false,
-   "updated_at": "2026-12-21T06:17:45.076Z"
+   "updated_at": "2026-12-28T18:44:31.774Z"
   },
   {
    "id": "6cb29742-0273-4c26-99b1-e99cca89af67",
@@ -365,7 +365,7 @@
     "updatedAt": 1797830512272
    },
    "deleted": false,
-   "updated_at": "2026-12-21T05:21:53.335Z"
+   "updated_at": "2026-12-28T18:44:31.761Z"
   },
   {
    "id": "7ea49cc4-0f80-45dd-a5f2-b544aa71d3e5",
@@ -396,7 +396,7 @@
     "updatedAt": 1797898139992
    },
    "deleted": false,
-   "updated_at": "2026-12-22T01:39:41.639Z"
+   "updated_at": "2026-12-28T18:44:31.762Z"
   },
   {
    "id": "802789ba-a00e-4c28-8395-57c298ae7006",
@@ -438,7 +438,7 @@
     "updatedAt": 1798365739054
    },
    "deleted": false,
-   "updated_at": "2026-12-27T10:02:20.067Z"
+   "updated_at": "2026-12-28T18:44:31.763Z"
   },
   {
    "id": "858696d2-4aaf-4060-937b-afbbe1b516e3",
@@ -476,7 +476,7 @@
     }
    },
    "deleted": false,
-   "updated_at": "2026-12-27T10:12:31.507Z"
+   "updated_at": "2026-12-28T18:44:31.764Z"
   },
   {
    "id": "8a5a9533-17d5-4024-b6e2-f2931f872dbc",
@@ -545,7 +545,7 @@
     "updatedAt": 1798158871065
    },
    "deleted": false,
-   "updated_at": "2026-12-25T00:34:32.353Z"
+   "updated_at": "2026-12-28T18:44:31.772Z"
   },
   {
    "id": "8de481fb-3e49-4eb2-98d0-531c4b5ca592",
@@ -594,7 +594,7 @@
     }
    },
    "deleted": false,
-   "updated_at": "2026-12-27T10:22:27.796Z"
+   "updated_at": "2026-12-28T18:44:31.765Z"
   },
   {
    "id": "942196f0-5eaa-483a-b601-4f8d07fd038b",
@@ -644,7 +644,7 @@
     "updatedAt": 1797833276352
    },
    "deleted": false,
-   "updated_at": "2026-12-21T06:07:57.398Z"
+   "updated_at": "2026-12-28T18:44:31.766Z"
   },
   {
    "id": "af5cf94a-f9b5-4240-87b5-0d01bd9bc202",
@@ -682,7 +682,7 @@
     "updatedAt": 1797832304094
    },
    "deleted": false,
-   "updated_at": "2026-12-21T05:51:45.107Z"
+   "updated_at": "2026-12-28T18:44:31.767Z"
   },
   {
    "id": "cbdcabc3-141c-4aaf-8270-e2c808670f63",
@@ -725,7 +725,16 @@
     }
    },
    "deleted": false,
-   "updated_at": "2026-12-16T00:42:34.362Z"
+   "updated_at": "2026-12-28T18:44:31.768Z"
+  },
+  {
+   "id": "celebrations",
+   "kind": "celebrations",
+   "data": {
+    "list": []
+   },
+   "deleted": false,
+   "updated_at": "2026-12-28T18:44:31.773Z"
   },
   {
    "id": "cf443d98-b3f0-41d4-bfd4-4d9879b73f66",
@@ -756,7 +765,7 @@
     "updatedAt": 1797834467562
    },
    "deleted": false,
-   "updated_at": "2026-12-21T06:27:48.570Z"
+   "updated_at": "2026-12-28T18:44:31.769Z"
   },
   {
    "id": "d67780ea-420f-478a-8d3a-a2de8db99a17",
@@ -794,7 +803,7 @@
     "updatedAt": 1797834070578
    },
    "deleted": false,
-   "updated_at": "2026-12-21T06:21:11.596Z"
+   "updated_at": "2026-12-28T18:44:31.770Z"
   },
   {
    "id": "seed-aleluya-aclamacion-al-evangelio",
@@ -938,7 +947,7 @@
     "updatedAt": 1798364567219
    },
    "deleted": false,
-   "updated_at": "2026-12-27T09:42:48.320Z"
+   "updated_at": "2026-12-28T18:44:31.771Z"
   },
   {
    "id": "seed-honor-y-gloria-a-ti-senor-jesus-aclamacion-de-cuaresma",
