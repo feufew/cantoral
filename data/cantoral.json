@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-28T18:45:59.974Z",
+ "updated_at": "2026-12-28T19:16:08.247Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -61,6 +61,37 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-15T07:04:29.462Z"
+  },
+  {
+   "id": "0ce3bff3-234c-40be-a8a0-3a1f66599d7d",
+   "kind": "song",
+   "data": {
+    "id": "0ce3bff3-234c-40be-a8a0-3a1f66599d7d",
+    "title": "TUTAINA",
+    "lyrics": "T[D]utaina t[G]uturuma,\nT[A]utaina tu[D]turumaina\nTutaina tuturu[G]ma, turuma,\nT[A]utaina [A7]tuturum[D]aina.\n\n[D]Los pastores de Belén\n[D]Vienen a adorar al [BM]niño\nLa vir[G]gen y san Jo[Em]sé\nLo rec[A]iben con ca[D]riño.\n\nT[D]utaina t[G]uturuma,\nT[A]utaina tu[D]turumaina\nTutaina tuturu[G]ma, turuma,\nT[A]utaina [A7]tuturum[D]aina.\n\n[D]Tres reyes vienen también\n[D]Con incienso mirra y [Bm]oro\nA ofrend[G]ar a dios su [Em]bien\nCon el m[A]ás grande te[D]soro\n\nT[D]utaina t[G]uturuma,\nT[A]utaina tu[D]turumaina\nTutaina tuturu[G]ma, turuma,\nT[A]utaina [A7]tuturum[D]aina.\n\n[D]Vamos todos a cantar\n[D]Con amor y aleg[Bm]ría\nPorque a[G]caba de lle[Bm]gar\nDe los c[A]ielos el Mes[D]ías",
+    "author": "",
+    "composer": "",
+    "tiempos": [],
+    "celebraciones": [],
+    "momentos": [],
+    "key": "D",
+    "chordsNote": "",
+    "rhythm": "",
+    "timeSignature": "4/4",
+    "bpm": 80,
+    "capo": 0,
+    "instruments": [],
+    "notes": "",
+    "tags": [],
+    "source": "usuario",
+    "sourceUrl": "",
+    "favorite": false,
+    "prefs": null,
+    "createdAt": 1798485172707,
+    "updatedAt": 1798485367207
+   },
+   "deleted": false,
+   "updated_at": "2026-12-28T19:16:08.247Z"
   },
   {
    "id": "17259d95-9136-42ec-8c11-2369bb64ec61",
