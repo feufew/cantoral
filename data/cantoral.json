@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-27T10:22:27.796Z",
+ "updated_at": "2026-12-28T18:44:19.461Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -110,7 +110,7 @@
      {
       "songId": "5cc329c5-e687-4f96-9703-b571ab0d6753",
       "momento": "entrada",
-      "transpose": 0
+      "transpose": 5
      },
      {
       "songId": "9ec77796-cf6f-4623-bbe1-ce27e11e2b38",
@@ -120,44 +120,44 @@
      {
       "songId": "seed-gloria-a-dios-en-el-cielo",
       "momento": "gloria",
-      "transpose": 0
+      "transpose": 5
      },
      {
       "songId": "d839a65b-4b34-454b-b73c-f235d7aa8eda",
-      "momento": "",
+      "momento": "aleluya",
       "transpose": 0
      },
      {
       "songId": "918cd05c-3095-4695-9588-e6fc960040be",
       "momento": "ofertorio",
-      "transpose": 0
+      "transpose": 5
      },
      {
       "songId": "cf443d98-b3f0-41d4-bfd4-4d9879b73f66",
-      "momento": "",
+      "momento": "santo",
       "transpose": 0
      },
      {
       "songId": "7ea49cc4-0f80-45dd-a5f2-b544aa71d3e5",
-      "momento": "",
+      "momento": "cordero",
       "transpose": 0
      },
      {
       "songId": "04fd0e76-0951-4113-81f6-121e374d7e34",
-      "momento": "",
-      "transpose": 0
+      "momento": "comunion",
+      "transpose": 2
      },
      {
       "songId": "858696d2-4aaf-4060-937b-afbbe1b516e3",
-      "momento": "",
-      "transpose": 0
+      "momento": "salida",
+      "transpose": -2
      }
     ],
     "createdAt": 1798154680980,
-    "updatedAt": 1798366277027
+    "updatedAt": 1798374223159
    },
    "deleted": false,
-   "updated_at": "2026-12-27T10:11:18.036Z"
+   "updated_at": "2026-12-28T18:44:19.461Z"
   },
   {
    "id": "244fde1b-56e7-47f6-a2d9-e4535c1d45fd",
