@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-28T19:26:59.284Z",
+ "updated_at": "2026-12-28T19:28:31.978Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -284,7 +284,7 @@
    "data": {
     "id": "50123a50-1530-4b1b-8f49-2ebb8ab290f0",
     "title": "Lindo niño",
-    "lyrics": "La         Re     La\nLindo niño tus ojuelos\nRe      Sim    Mi        La\nson dos astros de los cielos.\n           Re     La\nLindo niño tus bracitos\nRe      Sim    Mi        La\nson la red del casto amor.\n\n\n      Re\nLindo niño tu boquita,\n                        La\nmás graciosa que la rosa\n      Re\ny tus labios encendidos,\n                        La\nmás purpúreos que el clavel.\n\n\nLa         Re     La\nLindo niño me arrebatas,\nRe      Sim    Mi        La\nlindo niño yo te adoro.\n           Re   La\nLindo niño mi tesoro\nRe      Sim  Mi   La\npara siempre tú serás.\n\n\n       Re\nMil pintadas avecillas,\n                   La\nos alaban sin cesar,\n         Re\ncon sus dulces melodías\n                     La\ny sus cantos sin igual.\n\n\n\nLa               Re   La\nGloria a Dios en las alturas\nRe      Sim   Mi    La\ndonde ostenta su poder,\n                 Re   La\nGloria a Dios en las alturas\nRe      Sim     Mi     La\ny a los hombres paz y bien.\n\n\n    Re\nDe María virgen pura,\n                     La\nha nacido el buen Jesús.\n    Re\nDe María virgen pura,\n                     La\nha nacido el buen Jesús.\n\nCoro\nLa               Re   La\nGloria a Dios en las alturas\nRe      Sim   Mi   La\ndonde ostenta su poder,\n                 Re   La\nGloria a Dios en las alturas\nRe      Sim     Mi     La\ny a los hombres paz y bien.",
+    "lyrics": "La         Re     La\nLindo niño tus ojuelos\nRe      Sim    Mi        La\nson dos astros de los cielos.\n           Re     La\nLindo niño tus bracitos\nRe      Sim    Mi        La\nson la red del casto amor.\n\n\n      Re\nLindo niño tu boquita,\n        La\nmás graciosa que la rosa\n      Re\ny tus labios encendidos,\n       La\nmás purpúreos que el clavel.\n\n\nLa         Re     La\nLindo niño me arrebatas,\nRe      Sim    Mi        La\nlindo niño yo te adoro.\n           Re   La\nLindo niño mi tesoro\nRe      Sim  Mi   La\npara siempre tú serás.\n\n\n       Re\nMil pintadas avecillas,\n    La\nos alaban sin cesar,\n         Re\ncon sus dulces melodías\n      La\ny sus cantos sin igual.\n\n\n\nLa               Re   La\nGloria a Dios en las alturas\nRe      Sim   Mi    La\ndonde ostenta su poder,\n                 Re   La\nGloria a Dios en las alturas\nRe      Sim     Mi     La\ny a los hombres paz y bien.\n\n\n    Re\nDe María virgen pura,\n     La\nha nacido el buen Jesús.\n    Re\nDe María virgen pura,\n     La\nha nacido el buen Jesús.\n\nCoro\nLa               Re   La\nGloria a Dios en las alturas\nRe      Sim   Mi   La\ndonde ostenta su poder,\n                 Re   La\nGloria a Dios en las alturas\nRe      Sim     Mi     La\ny a los hombres paz y bien.",
     "author": "",
     "composer": "",
     "tiempos": [
@@ -308,10 +308,10 @@
     "favorite": false,
     "prefs": null,
     "createdAt": 1797834705622,
-    "updatedAt": 1797835173811
+    "updatedAt": 1798486110887
    },
    "deleted": false,
-   "updated_at": "2026-12-28T18:44:31.759Z"
+   "updated_at": "2026-12-28T19:28:31.978Z"
   },
   {
    "id": "5cc329c5-e687-4f96-9703-b571ab0d6753",
