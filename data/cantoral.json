@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-28T19:26:09.293Z",
+ "updated_at": "2026-12-28T19:26:19.208Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -471,7 +471,7 @@
     "updatedAt": 1798485968991
    },
    "deleted": false,
-   "updated_at": "2026-12-28T19:26:09.293Z"
+   "updated_at": "2026-12-28T19:26:19.208Z"
   },
   {
    "id": "7ea49cc4-0f80-45dd-a5f2-b544aa71d3e5",
