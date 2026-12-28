@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-28T19:17:03.004Z",
+ "updated_at": "2026-12-28T19:24:39.240Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -895,6 +895,37 @@
    },
    "deleted": false,
    "updated_at": "2026-12-28T18:44:31.770Z"
+  },
+  {
+   "id": "da2ce045-6734-47ab-ad52-aad87f261f83",
+   "kind": "song",
+   "data": {
+    "id": "da2ce045-6734-47ab-ad52-aad87f261f83",
+    "title": "ENTRE PAJAS Y EL HENO",
+    "lyrics": "[D]Entre pajas y el heno,\nrespland[A]ece su bel[D]leza\nCon más brillo que los ast[D]ros\nque en el c[A]ielo se pase[D]an.[D7]\n\n\nAleg[G]ría, aleg[A]ría, alg[D]ria\nAleg[G]ría, aleg[A]ría, algria y pla[D]cer\n[D]Ha nacido ya el niño en el p[A]ortal de [D]Belén (bis)\n\n[D]Vengan pueblos, vengan reyes,\nvengan s[A]abios y pas[D]tores\nVengan todos a adora[D]rle,\nproster[A]nadas las nac[D]iones[D7].\n\n\nAleg[G]ría, aleg[A]ría, alg[D]ria\nAleg[G]ría, aleg[A]ría, algria y pla[D]cer\n[D]Ha nacido ya el niño en el p[A]ortal de [D]Belén (bis)",
+    "author": "",
+    "composer": "",
+    "tiempos": [],
+    "celebraciones": [],
+    "momentos": [],
+    "key": "D",
+    "chordsNote": "",
+    "rhythm": "",
+    "timeSignature": "4/4",
+    "bpm": 80,
+    "capo": 0,
+    "instruments": [],
+    "notes": "",
+    "tags": [],
+    "source": "usuario",
+    "sourceUrl": "",
+    "favorite": false,
+    "prefs": null,
+    "createdAt": 1798485432571,
+    "updatedAt": 1798485878199
+   },
+   "deleted": false,
+   "updated_at": "2026-12-28T19:24:39.240Z"
   },
   {
    "id": "seed-aleluya-aclamacion-al-evangelio",
