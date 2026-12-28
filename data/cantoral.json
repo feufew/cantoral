@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-28T19:16:33.345Z",
+ "updated_at": "2026-12-28T19:16:42.762Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -71,9 +71,13 @@
     "lyrics": "T[D]utaina t[G]uturuma,\nT[A]utaina tu[D]turumaina\nTutaina tuturu[G]ma, turuma,\nT[A]utaina [A7]tuturum[D]aina.\n\n[D]Los pastores de Belén\n[D]Vienen a adorar al [BM]niño\nLa vir[G]gen y san Jo[Em]sé\nLo rec[A]iben con ca[D]riño.\n\nT[D]utaina t[G]uturuma,\nT[A]utaina tu[D]turumaina\nTutaina tuturu[G]ma, turuma,\nT[A]utaina [A7]tuturum[D]aina.\n\n[D]Tres reyes vienen también\n[D]Con incienso mirra y [Bm]oro\nA ofrend[G]ar a dios su [Em]bien\nCon el m[A]ás grande te[D]soro\n\nT[D]utaina t[G]uturuma,\nT[A]utaina tu[D]turumaina\nTutaina tuturu[G]ma, turuma,\nT[A]utaina [A7]tuturum[D]aina.\n\n[D]Vamos todos a cantar\n[D]Con amor y aleg[Bm]ría\nPorque a[G]caba de lle[Bm]gar\nDe los c[A]ielos el Mes[D]ías",
     "author": "",
     "composer": "",
-    "tiempos": [],
+    "tiempos": [
+     "navidad"
+    ],
     "celebraciones": [],
-    "momentos": [],
+    "momentos": [
+     "ofertorio"
+    ],
     "key": "D",
     "chordsNote": "",
     "rhythm": "",
@@ -88,10 +92,10 @@
     "favorite": false,
     "prefs": null,
     "createdAt": 1798485172707,
-    "updatedAt": 1798485367207
+    "updatedAt": 1798485401712
    },
    "deleted": false,
-   "updated_at": "2026-12-28T19:16:08.247Z"
+   "updated_at": "2026-12-28T19:16:42.762Z"
   },
   {
    "id": "17259d95-9136-42ec-8c11-2369bb64ec61",
