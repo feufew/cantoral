@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-28T19:30:08.314Z",
+ "updated_at": "2026-12-28T19:39:23.677Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -277,6 +277,37 @@
    "data": null,
    "deleted": true,
    "updated_at": "2026-12-15T23:48:30.568Z"
+  },
+  {
+   "id": "4af3e99b-cd69-4d88-954a-66118d461614",
+   "kind": "song",
+   "data": {
+    "id": "4af3e99b-cd69-4d88-954a-66118d461614",
+    "title": "ALMA DE CRISTO",
+    "lyrics": "[G]Alma de [Em]Cristo[C], sant[D]ifíc[G]ame\n\n [D]  Cuerpo de C[Em]risto, [C]  sálva[G]me.\n\nSangre de Cristo, [D]  embriága[Em]me.[D]   [C]\n\nAgua del costado de Cr[G]isto, [D]lávam[G]e.\n\n[Am]Pasión de Cr[G]isto, [Am]  confórta[G]me.\n\n¡[Am]Oh, buen Jes[G]ús!, [Am]  óyem[G7]e.\n\nY d[C]entro de tus [G]llagas,[D]  escónde[Em]me.\n\nNo pe[C]rmitas que me [G]aparte de[D] Ti.\n\n[Am]Del ene[G]migo,[Am]  defiénde[G]me.\n\n[Am]  En la hora de mi mu[G]erte,[Am]  llámam[G]e.[G7]\n\nY m[C]ándame ir a [G]Ti.\n\n[D]Para con tus [Em]santos te a[C]labe\n\nPor los s[G]iglos de los s[D]iglos, A[G]mén.\n[C]A- [Cm]a- [G]men  [C]A-[D]a-[G]men",
+    "author": "",
+    "composer": "",
+    "tiempos": [],
+    "celebraciones": [],
+    "momentos": [],
+    "key": "G",
+    "chordsNote": "",
+    "rhythm": "",
+    "timeSignature": "4/4",
+    "bpm": 80,
+    "capo": 0,
+    "instruments": [],
+    "notes": "",
+    "tags": [],
+    "source": "usuario",
+    "sourceUrl": "",
+    "favorite": false,
+    "prefs": null,
+    "createdAt": 1798486432112,
+    "updatedAt": 1798486762609
+   },
+   "deleted": false,
+   "updated_at": "2026-12-28T19:39:23.677Z"
   },
   {
    "id": "50123a50-1530-4b1b-8f49-2ebb8ab290f0",
