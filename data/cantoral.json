@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-28T18:45:36.446Z",
+ "updated_at": "2026-12-28T18:45:40.703Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -169,26 +169,9 @@
   {
    "id": "3125ef16-8759-4ede-8843-fe735f935731",
    "kind": "setlist",
-   "data": {
-    "id": "3125ef16-8759-4ede-8843-fe735f935731",
-    "name": "Jueves, 7º día de la Octava de Navidad",
-    "date": "2026-12-31",
-    "celebration": "",
-    "season": "navidad",
-    "type": "coro",
-    "notes": "",
-    "items": [
-     {
-      "songId": "50123a50-1530-4b1b-8f49-2ebb8ab290f0",
-      "momento": "comunion",
-      "transpose": 0
-     }
-    ],
-    "createdAt": 1798483531802,
-    "updatedAt": 1798483536246
-   },
-   "deleted": false,
-   "updated_at": "2026-12-28T18:45:36.446Z"
+   "data": null,
+   "deleted": true,
+   "updated_at": "2026-12-28T18:45:40.703Z"
   },
   {
    "id": "323b5e0a-f09d-46cd-aeab-14e92e4af403",
