@@ -1,7 +1,7 @@
 {
  "app": "cantoral-liturgico",
  "format": 1,
- "updated_at": "2026-12-28T19:42:09.522Z",
+ "updated_at": "2026-12-30T05:43:22.885Z",
  "items": [
   {
    "id": "00cc27de-0927-433b-a55e-e9485c7132b6",
@@ -787,6 +787,47 @@
    },
    "deleted": false,
    "updated_at": "2026-12-28T18:44:31.766Z"
+  },
+  {
+   "id": "a2f47cbd-0618-493b-88cc-d8f9529e0049",
+   "kind": "song",
+   "data": {
+    "id": "a2f47cbd-0618-493b-88cc-d8f9529e0049",
+    "title": "Santo (Nro.1)",
+    "lyrics": "Re     La     SimFa#m\nSanto, santo, santo\n     Sol  Re          MimLa\nel Señor, Dios del universo.\n    Sim        Fam#          \nEl cielo y la tierra están\nSol Re       Sol  Mim  La\nllenos de tu glo-o-o - ria.\n\n  Re  La     Sim  Fa#m\nHosanna en el cielo,\n Sol Re       Sol  LaRe\nhosanna en el cie-e-e-lo.\n\n  Fa#          SolRe\nBendito el que viene\n      Sol    Mim La\nen el nombre del Señor.\n\n  Re  La     Sim  Fa#m\nHosanna en el cielo,\n Sol Re       Sol  La Re\nhosanna en el cie-e-e-lo.",
+    "author": "",
+    "composer": "Marco Frisina",
+    "tiempos": [
+     "navidad",
+     "ordinario",
+     "pascua",
+     "solemnidades",
+     "fiestas",
+     "santos",
+     "sacramentos"
+    ],
+    "celebraciones": [],
+    "momentos": [
+     "santo"
+    ],
+    "key": "",
+    "chordsNote": "",
+    "rhythm": "",
+    "timeSignature": "4/4",
+    "bpm": 80,
+    "capo": 0,
+    "instruments": [],
+    "notes": "",
+    "tags": [],
+    "source": "usuario",
+    "sourceUrl": "",
+    "favorite": false,
+    "prefs": null,
+    "createdAt": 1798608620175,
+    "updatedAt": 1798609401900
+   },
+   "deleted": false,
+   "updated_at": "2026-12-30T05:43:22.885Z"
   },
   {
    "id": "af5cf94a-f9b5-4240-87b5-0d01bd9bc202",
